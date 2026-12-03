@@ -39,7 +39,7 @@ Built with **Kotlin + Jetpack Compose** on pure **AMOLED black (`#000000`)** wit
 
 ## Why Tazk? (Privacy & Ownership First)
 
-Like [Super Productivity](https://github.com/super-productivity/super-productivity), **Tazk** is built around complete respect for your data:
+**Tazk** is built around complete respect for your data:
 
 - **Zero Data Collection:** Tazk does **not** collect analytics, telemetry, or crash reports.
 - **No Internet Permission:** The app does not even declare `android.permission.INTERNET` in `AndroidManifest.xml` — your data physically cannot leave your device.
