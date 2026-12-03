@@ -1,0 +1,142 @@
+package com.aionfy.app.data.local
+
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface TaskDao {
+    @Query(
+        "SELECT * FROM tasks WHERE isCompleted = 0 AND dueDateEpochDay IS NULL " +
+            "ORDER BY priority DESC, createdAtMillis DESC"
+    )
+    fun observeInboxTasks(): Flow<List<TaskEntity>>
+
+    @Query(
+        "SELECT * FROM tasks WHERE isCompleted = 0 AND dueDateEpochDay IS NOT NULL " +
+            "AND dueDateEpochDay <= :todayEpochDay " +
+            "ORDER BY dueDateEpochDay ASC, priority DESC, dueTimeMinutes ASC, createdAtMillis DESC"
+    )
+    fun observeTodayAndOverdueTasks(todayEpochDay: Long): Flow<List<TaskEntity>>
+
+    @Query("SELECT * FROM tasks WHERE isCompleted = 1 ORDER BY completedAtMillis DESC LIMIT 100")
+    fun observeCompletedTasks(): Flow<List<TaskEntity>>
+
+    @Query(
+        "SELECT * FROM tasks WHERE dueDateEpochDay = :epochDay " +
+            "ORDER BY isCompleted ASC, dueTimeMinutes ASC, priority DESC, createdAtMillis DESC"
+    )
+    fun observeTasksForDate(epochDay: Long): Flow<List<TaskEntity>>
+
+    @Query("SELECT * FROM tasks WHERE isCompleted = 0 ORDER BY priority DESC, createdAtMillis DESC")
+    fun observeAllActiveTasks(): Flow<List<TaskEntity>>
+
+    @Query("SELECT * FROM tasks")
+    fun observeAllTasks(): Flow<List<TaskEntity>>
+
+    @Query("SELECT * FROM tasks WHERE id = :taskId LIMIT 1")
+    suspend fun getTaskById(taskId: Long): TaskEntity?
+
+    @Query(
+        "SELECT * FROM tasks WHERE isCompleted = 0 " +
+            "AND dueDateEpochDay IS NOT NULL AND dueTimeMinutes IS NOT NULL"
+    )
+    suspend fun getScheduledActiveTasks(): List<TaskEntity>
+
+    @Query("SELECT * FROM tasks ORDER BY id ASC")
+    suspend fun getAllTasksOnce(): List<TaskEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(task: TaskEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(tasks: List<TaskEntity>)
+
+    @Update
+    suspend fun update(task: TaskEntity)
+
+    @Delete
+    suspend fun delete(task: TaskEntity)
+
+    @Query("DELETE FROM tasks")
+    suspend fun deleteAll()
+
+    @Query(
+        "UPDATE tasks SET dueDateEpochDay = :todayEpochDay " +
+            "WHERE isCompleted = 0 AND dueDateEpochDay IS NOT NULL AND dueDateEpochDay < :todayEpochDay"
+    )
+    suspend fun postponeAllOverdueToToday(todayEpochDay: Long)
+}
+
+@Dao
+interface FocusSessionDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(session: FocusSessionEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(sessions: List<FocusSessionEntity>)
+
+    @Query("SELECT COALESCE(SUM(netFocusSeconds), 0) FROM focus_sessions WHERE isCompleted = 1 AND startedAtMillis >= :sinceMillis")
+    fun observeFocusSecondsSince(sinceMillis: Long): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM focus_sessions WHERE isCompleted = 1 AND startedAtMillis >= :sinceMillis")
+    fun observeCompletedSessionsCountSince(sinceMillis: Long): Flow<Int>
+
+    @Query("SELECT * FROM focus_sessions ORDER BY startedAtMillis DESC")
+    fun observeAllSessions(): Flow<List<FocusSessionEntity>>
+
+    @Query("SELECT * FROM focus_sessions ORDER BY id ASC")
+    suspend fun getAllSessionsOnce(): List<FocusSessionEntity>
+
+    @Query("DELETE FROM focus_sessions")
+    suspend fun deleteAll()
+}
+
+@Dao
+interface HabitDao {
+    @Query("SELECT * FROM habits ORDER BY createdAtMillis ASC")
+    fun observeHabits(): Flow<List<HabitEntity>>
+
+    @Query("SELECT * FROM habits WHERE id = :habitId LIMIT 1")
+    suspend fun getHabitById(habitId: Long): HabitEntity?
+
+    @Query("SELECT * FROM habits WHERE reminderHour IS NOT NULL AND reminderMinute IS NOT NULL")
+    suspend fun getHabitsWithReminders(): List<HabitEntity>
+
+    @Query("SELECT * FROM habits ORDER BY id ASC")
+    suspend fun getAllHabitsOnce(): List<HabitEntity>
+
+    @Query("SELECT * FROM habit_logs WHERE epochDay BETWEEN :startEpochDay AND :endEpochDay")
+    fun observeLogsInRange(startEpochDay: Long, endEpochDay: Long): Flow<List<HabitLogEntity>>
+
+    @Query("SELECT * FROM habit_logs ORDER BY id ASC")
+    suspend fun getAllLogsOnce(): List<HabitLogEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertHabit(habit: HabitEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllHabits(habits: List<HabitEntity>)
+
+    @Update
+    suspend fun updateHabit(habit: HabitEntity)
+
+    @Delete
+    suspend fun deleteHabit(habit: HabitEntity)
+
+    @Query("DELETE FROM habits")
+    suspend fun deleteAllHabits()
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertLog(log: HabitLogEntity)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAllLogs(logs: List<HabitLogEntity>)
+
+    @Query("DELETE FROM habit_logs WHERE habitId = :habitId AND epochDay = :epochDay")
+    suspend fun deleteLog(habitId: Long, epochDay: Long)
+}

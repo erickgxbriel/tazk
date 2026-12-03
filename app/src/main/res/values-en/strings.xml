@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tazk</string>
+
+    <!-- Navigation -->
+    <string name="tab_tasks">Tasks</string>
+    <string name="tab_agenda">Calendar</string>
+    <string name="tab_focus">Focus</string>
+    <string name="tab_habits">Habits</string>
+    <string name="cd_quick_add">Quick add</string>
+    <string name="cd_stats">Stats</string>
+    <string name="cd_settings">Settings</string>
+
+    <!-- Tasks -->
+    <string name="filter_inbox">Inbox</string>
+    <string name="filter_today">Today</string>
+    <string name="filter_completed">Done</string>
+    <string name="section_overdue">Overdue</string>
+    <string name="section_today">Today</string>
+    <string name="section_completed">Completed</string>
+    <string name="agenda_all_day">All day</string>
+    <string name="agenda_empty_title">Clear day</string>
+    <string name="agenda_empty_subtitle">No tasks or habits scheduled for this day</string>
+    <string name="action_postpone_all_today">Move to today</string>
+    <string name="action_swipe_complete">Complete</string>
+    <string name="action_swipe_tomorrow">Tomorrow</string>
+    <string name="empty_inbox_title">Inbox zero</string>
+    <string name="empty_inbox_subtitle">Capture ideas and tasks with a tap on +</string>
+    <string name="empty_today_title">Clear day</string>
+    <string name="empty_today_subtitle">No tasks scheduled for today</string>
+    <string name="empty_completed_title">Nothing completed yet</string>
+    <string name="empty_completed_subtitle">Swipe right on any task to complete it</string>
+    <string name="tasks_notif_channel_name">Task Reminders</string>
+    <string name="tasks_notif_channel_desc">Scheduled task reminder notifications</string>
+    <string name="task_reminder_body">Task scheduled for now in Tazk.</string>
+
+    <!-- Task Editor -->
+    <string name="task_new_title">New task</string>
+    <string name="task_edit_title">Edit task</string>
+    <string name="task_title_placeholder">What needs to be done?</string>
+    <string name="date_none">No date</string>
+    <string name="date_today">Today</string>
+    <string name="date_tomorrow">Tomorrow</string>
+    <string name="date_next_monday">Next Mon</string>
+    <string name="picker_date_title">Date</string>
+    <string name="picker_time">Time</string>
+    <string name="picker_repeat">Repeat</string>
+    <string name="picker_none">None</string>
+    <string name="picker_repeat_none">None</string>
+    <string name="picker_clear">Clear</string>
+    <string name="repeat_daily">Daily</string>
+    <string name="repeat_weekdays">Weekdays</string>
+    <string name="repeat_weekly">Weekly</string>
+    <string name="repeat_monthly">Monthly</string>
+    <string name="time_add">Time</string>
+    <string name="time_clear">Clear time</string>
+    <string name="priority_label">Priority</string>
+    <string name="priority_none">None</string>
+    <string name="priority_low">Low</string>
+    <string name="priority_medium">Medium</string>
+    <string name="priority_high">High</string>
+    <string name="action_save">Save</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_focus_on_task">Focus on this task</string>
+    <string name="action_undo">Undo</string>
+    <string name="msg_task_completed">Task completed</string>
+    <string name="msg_task_postponed">Moved to tomorrow</string>
+
+    <!-- Focus Mode -->
+    <string name="focus_mode_pomodoro">Pomodoro</string>
+    <string name="focus_mode_stopwatch">Stopwatch</string>
+    <string name="focus_link_task_placeholder">Link a task (optional)</string>
+    <string name="focus_unlink_task">Unlink task</string>
+    <string name="focus_phase_ready">Ready</string>
+    <string name="focus_phase_focus">Focus</string>
+    <string name="focus_phase_paused">Paused</string>
+    <string name="focus_phase_break">Break</string>
+    <string name="focus_start">Start</string>
+    <string name="focus_resume">Resume</string>
+    <string name="focus_pause">Pause</string>
+    <string name="focus_finish">Finish</string>
+    <string name="focus_skip_break">Skip break</string>
+    <string name="focus_stats_today">Today</string>
+    <string name="focus_stats_week">Week</string>
+    <string name="focus_stats_sessions">Sessions</string>
+    <string name="focus_minutes_unit">min</string>
+    <string name="focus_net_label">Net</string>
+    <string name="focus_notif_channel_name">Focus Mode</string>
+    <string name="focus_notif_channel_desc">Active Focus and Pomodoro timer</string>
+
+    <!-- Habits -->
+    <string name="habits_title">Habits</string>
+    <string name="habits_done_today_fmt">%1$d/%2$d today</string>
+    <string name="habits_empty_title">Build consistency</string>
+    <string name="habits_empty_subtitle">Create your first daily or weekly habit with +</string>
+    <string name="habit_new_title">New habit</string>
+    <string name="habit_edit_title">Edit habit</string>
+    <string name="habit_name_placeholder">e.g. Read 20 pages, Meditate, Workout</string>
+    <string name="habit_freq_daily">Every day</string>
+    <string name="habit_freq_specific_days">Specific days</string>
+    <string name="habit_freq_x_per_week">X times/week</string>
+    <string name="habit_reminder_toggle">Daily reminder</string>
+    <string name="habits_notif_channel_name">Habit Reminders</string>
+    <string name="habits_notif_channel_desc">Daily notifications to keep your streaks</string>
+    <string name="habit_reminder_body">Time to keep your streak alive in Tazk.</string>
+    <string name="habit_per_week_fmt">%1$d× per week</string>
+
+    <!-- Stats -->
+    <string name="stats_title">Statistics</string>
+    <string name="stats_subtitle">Detailed execution telemetry</string>
+    <string name="stats_tasks_section">Tasks</string>
+    <string name="stats_completion_rate">Completion rate</string>
+    <string name="stats_completed_today">Done today</string>
+    <string name="stats_completed_week">Last 7 days</string>
+    <string name="stats_completed_total">Total done</string>
+    <string name="stats_pending_total">Pending</string>
+    <string name="stats_focus_section">Focus Mode</string>
+    <string name="stats_net_efficiency">Net efficiency</string>
+    <string name="stats_focus_total">Total focused</string>
+    <string name="stats_paused_total">Paused time</string>
+    <string name="stats_avg_session">Avg session</string>
+    <string name="stats_habits_section">Habits</string>
+    <string name="stats_consistency_7d">7-day consistency</string>
+    <string name="stats_best_streak">Best active streak</string>
+    <string name="stats_total_checkins">Check-ins (30 days)</string>
+    <string name="stats_period_day">Day</string>
+    <string name="stats_period_week">Week</string>
+    <string name="stats_period_month">Month</string>
+    <string name="stats_period_all">All</string>
+    <string name="stats_focus_history">Focus Records</string>
+    <string name="stats_focus_ranking">Focus Ranking</string>
+    <string name="stats_log_manual_focus">Log focus</string>
+    <string name="stats_manual_duration">Duration</string>
+    <string name="stats_vs_yesterday_fmt">%1$s vs yesterday</string>
+    <string name="stats_no_records">No records in this period</string>
+    <string name="stats_unlinked_focus">Free focus</string>
+
+    <!-- Settings & Backup -->
+    <string name="greeting_hello_fmt">Hello, %1$s</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_profile_section">Profile</string>
+    <string name="settings_name_placeholder">Your name (optional)</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_lang_pt">Português</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_lang_es">Español</string>
+    <string name="settings_backup_section">Local Backup</string>
+    <string name="settings_export_json">Export JSON</string>
+    <string name="settings_import_json">Import JSON</string>
+    <string name="settings_backup_hint">Save or restore tasks, focus sessions, and habits offline.</string>
+    <string name="settings_notifications_section">Notifications</string>
+    <string name="settings_notif_granted">Permission granted</string>
+    <string name="settings_notif_denied">Permission disabled — tap to enable</string>
+    <string name="settings_test_notif">Send test notification</string>
+    <string name="settings_open_sys_notif">System settings</string>
+    <string name="notif_test_title">Tazk • Test notification</string>
+    <string name="notif_test_body">All set! Your reminders will look like this.</string>
+    <string name="msg_test_notif_sent">Test notification sent</string>
+    <string name="msg_backup_exported">Backup exported successfully</string>
+    <string name="msg_backup_imported">Backup restored successfully</string>
+    <string name="msg_backup_error">Could not read or write the backup file</string>
+</resources>

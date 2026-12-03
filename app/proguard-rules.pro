@@ -1,0 +1,2 @@
+-keep class com.aionfy.app.data.local.** { *; }
+-dontwarn org.jetbrains.annotations.**

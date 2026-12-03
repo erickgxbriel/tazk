@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tazk</string>
+
+    <!-- Navegação -->
+    <string name="tab_tasks">Tarefas</string>
+    <string name="tab_agenda">Agenda</string>
+    <string name="tab_focus">Foco</string>
+    <string name="tab_habits">Hábitos</string>
+    <string name="cd_quick_add">Adicionar rapidamente</string>
+    <string name="cd_stats">Estatísticas</string>
+    <string name="cd_settings">Configurações</string>
+
+    <!-- Tarefas -->
+    <string name="filter_inbox">Caixa de Entrada</string>
+    <string name="filter_today">Hoje</string>
+    <string name="filter_completed">Concluídas</string>
+    <string name="section_overdue">Atrasadas</string>
+    <string name="section_today">Hoje</string>
+    <string name="section_completed">Concluído</string>
+    <string name="agenda_all_day">Dia todo</string>
+    <string name="agenda_empty_title">Dia livre</string>
+    <string name="agenda_empty_subtitle">Nenhuma tarefa ou hábito agendado para este dia</string>
+    <string name="action_postpone_all_today">Adiar para hoje</string>
+    <string name="action_swipe_complete">Concluir</string>
+    <string name="action_swipe_tomorrow">Amanhã</string>
+    <string name="empty_inbox_title">Caixa de Entrada limpa</string>
+    <string name="empty_inbox_subtitle">Capture ideias e tarefas em um toque no botão +</string>
+    <string name="empty_today_title">Dia livre</string>
+    <string name="empty_today_subtitle">Nenhuma tarefa agendada para hoje</string>
+    <string name="empty_completed_title">Nada concluído ainda</string>
+    <string name="empty_completed_subtitle">Conclua uma tarefa deslizando para a direita</string>
+    <string name="tasks_notif_channel_name">Lembretes de Tarefas</string>
+    <string name="tasks_notif_channel_desc">Notificações no horário agendado das tarefas</string>
+    <string name="task_reminder_body">Tarefa agendada para agora no Tazk.</string>
+
+    <!-- Editor de Tarefa -->
+    <string name="task_new_title">Nova tarefa</string>
+    <string name="task_edit_title">Editar tarefa</string>
+    <string name="task_title_placeholder">O que precisa ser feito?</string>
+    <string name="date_none">Sem data</string>
+    <string name="date_today">Hoje</string>
+    <string name="date_tomorrow">Amanhã</string>
+    <string name="date_next_monday">Próx. seg.</string>
+    <string name="picker_date_title">Data</string>
+    <string name="picker_time">Hora</string>
+    <string name="picker_repeat">Repetir</string>
+    <string name="picker_none">Nenhuma</string>
+    <string name="picker_repeat_none">Nenhum</string>
+    <string name="picker_clear">Limpar</string>
+    <string name="repeat_daily">Diariamente</string>
+    <string name="repeat_weekdays">Dias úteis</string>
+    <string name="repeat_weekly">Semanalmente</string>
+    <string name="repeat_monthly">Mensalmente</string>
+    <string name="time_add">Horário</string>
+    <string name="time_clear">Remover horário</string>
+    <string name="priority_label">Prioridade</string>
+    <string name="priority_none">Nenhuma</string>
+    <string name="priority_low">Baixa</string>
+    <string name="priority_medium">Média</string>
+    <string name="priority_high">Alta</string>
+    <string name="action_save">Salvar</string>
+    <string name="action_delete">Excluir</string>
+    <string name="action_focus_on_task">Focar nesta tarefa</string>
+    <string name="action_undo">Desfazer</string>
+    <string name="msg_task_completed">Tarefa concluída</string>
+    <string name="msg_task_postponed">Adiada para amanhã</string>
+
+    <!-- Modo Foco -->
+    <string name="focus_mode_pomodoro">Pomodoro</string>
+    <string name="focus_mode_stopwatch">Cronômetro</string>
+    <string name="focus_link_task_placeholder">Vincular a uma tarefa (opcional)</string>
+    <string name="focus_unlink_task">Desvincular tarefa</string>
+    <string name="focus_phase_ready">Pronto</string>
+    <string name="focus_phase_focus">Foco</string>
+    <string name="focus_phase_paused">Pausado</string>
+    <string name="focus_phase_break">Pausa</string>
+    <string name="focus_start">Iniciar</string>
+    <string name="focus_resume">Retomar</string>
+    <string name="focus_pause">Pausar</string>
+    <string name="focus_finish">Encerrar</string>
+    <string name="focus_skip_break">Pular pausa</string>
+    <string name="focus_stats_today">Hoje</string>
+    <string name="focus_stats_week">Semana</string>
+    <string name="focus_stats_sessions">Sessões</string>
+    <string name="focus_minutes_unit">min</string>
+    <string name="focus_net_label">Líquido</string>
+    <string name="focus_notif_channel_name">Modo Foco</string>
+    <string name="focus_notif_channel_desc">Temporizador ativo de foco e Pomodoro</string>
+
+    <!-- Hábitos -->
+    <string name="habits_title">Hábitos</string>
+    <string name="habits_done_today_fmt">%1$d/%2$d hoje</string>
+    <string name="habits_empty_title">Construa sua constância</string>
+    <string name="habits_empty_subtitle">Crie seu primeiro hábito diário ou semanal no botão +</string>
+    <string name="habit_new_title">Novo hábito</string>
+    <string name="habit_edit_title">Editar hábito</string>
+    <string name="habit_name_placeholder">Ex.: Ler 20 páginas, Meditar, Treinar</string>
+    <string name="habit_freq_daily">Todos os dias</string>
+    <string name="habit_freq_specific_days">Dias específicos</string>
+    <string name="habit_freq_x_per_week">X vezes/semana</string>
+    <string name="habit_reminder_toggle">Lembrete diário</string>
+    <string name="habits_notif_channel_name">Lembretes de Hábitos</string>
+    <string name="habits_notif_channel_desc">Notificações diárias para manter seus hábitos</string>
+    <string name="habit_reminder_body">Hora de manter sua sequência no Tazk.</string>
+    <string name="habit_per_week_fmt">%1$d× por semana</string>
+
+    <!-- Estatísticas -->
+    <string name="stats_title">Estatísticas</string>
+    <string name="stats_subtitle">Métricas detalhadas de execução</string>
+    <string name="stats_tasks_section">Tarefas</string>
+    <string name="stats_completion_rate">Taxa de conclusão</string>
+    <string name="stats_completed_today">Concluídas hoje</string>
+    <string name="stats_completed_week">Últimos 7 dias</string>
+    <string name="stats_completed_total">Total concluído</string>
+    <string name="stats_pending_total">Pendentes</string>
+    <string name="stats_focus_section">Modo Foco</string>
+    <string name="stats_net_efficiency">Eficiência líquida</string>
+    <string name="stats_focus_total">Total focado</string>
+    <string name="stats_paused_total">Tempo pausado</string>
+    <string name="stats_avg_session">Média por sessão</string>
+    <string name="stats_habits_section">Hábitos</string>
+    <string name="stats_consistency_7d">Consistência 7 dias</string>
+    <string name="stats_best_streak">Melhor sequência ativa</string>
+    <string name="stats_total_checkins">Check-ins (30 dias)</string>
+    <string name="stats_period_day">Dia</string>
+    <string name="stats_period_week">Semana</string>
+    <string name="stats_period_month">Mês</string>
+    <string name="stats_period_all">Tudo</string>
+    <string name="stats_focus_history">Registros de Foco</string>
+    <string name="stats_focus_ranking">Ranking de Foco</string>
+    <string name="stats_log_manual_focus">Registrar foco</string>
+    <string name="stats_manual_duration">Duração</string>
+    <string name="stats_vs_yesterday_fmt">%1$s vs ontem</string>
+    <string name="stats_no_records">Sem registros neste período</string>
+    <string name="stats_unlinked_focus">Foco livre</string>
+
+    <!-- Configurações & Backup -->
+    <string name="greeting_hello_fmt">Olá, %1$s</string>
+    <string name="settings_title">Configurações</string>
+    <string name="settings_profile_section">Perfil</string>
+    <string name="settings_name_placeholder">Seu nome (opcional)</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_lang_pt">Português</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_lang_es">Español</string>
+    <string name="settings_backup_section">Backup Local</string>
+    <string name="settings_export_json">Exportar JSON</string>
+    <string name="settings_import_json">Importar JSON</string>
+    <string name="settings_backup_hint">Salve ou restaure tarefas, sessões de foco e hábitos offline.</string>
+    <string name="settings_notifications_section">Notificações</string>
+    <string name="settings_notif_granted">Permissão ativa</string>
+    <string name="settings_notif_denied">Permissão desativada — toque para ativar</string>
+    <string name="settings_test_notif">Testar notificação agora</string>
+    <string name="settings_open_sys_notif">Ajustes do sistema</string>
+    <string name="notif_test_title">Tazk • Teste de notificação</string>
+    <string name="notif_test_body">Tudo certo! Seus lembretes vão aparecer assim.</string>
+    <string name="msg_test_notif_sent">Notificação de teste enviada</string>
+    <string name="msg_backup_exported">Backup salvo com sucesso</string>
+    <string name="msg_backup_imported">Backup restaurado com sucesso</string>
+    <string name="msg_backup_error">Não foi possível ler ou gravar o arquivo de backup</string>
+</resources>
