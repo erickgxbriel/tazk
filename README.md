@@ -5,6 +5,8 @@
 **A minimalist, privacy-first Android task, agenda, focus, and habit tracker.**  
 Built with **Kotlin + Jetpack Compose** on pure **AMOLED black (`#000000`)** with **Liquid Glass** surfaces.
 
+[![Download Beta](https://img.shields.io/badge/Download-v0.1.0--beta%20APK-F5F5F7?style=for-the-badge&logo=android&logoColor=000000)](https://github.com/erickgxbriel/tazk/releases/tag/v0.1.0-beta)
+
 ![Android 13+](https://img.shields.io/badge/Android-13%2B%20(API%2033%2B)-000000?style=flat-square&logo=android&logoColor=F5F5F7)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.1-000000?style=flat-square&logo=kotlin&logoColor=F5F5F7)
 ![Offline First](https://img.shields.io/badge/Offline--First-No%20Internet%20Permission-000000?style=flat-square)
@@ -14,7 +16,28 @@ Built with **Kotlin + Jetpack Compose** on pure **AMOLED black (`#000000`)** wit
 
 ---
 
-## Privacy & Ownership First
+## Screenshots
+
+<div align="center">
+<table>
+  <tr>
+    <td align="center"><b>Tasks</b></td>
+    <td align="center"><b>Calendar</b></td>
+    <td align="center"><b>Focus</b></td>
+    <td align="center"><b>Habits</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/01-tasks.png" width="200" alt="Tasks screen" /></td>
+    <td><img src="docs/screenshots/02-calendar.png" width="200" alt="Calendar screen" /></td>
+    <td><img src="docs/screenshots/03-focus.png" width="200" alt="Focus screen" /></td>
+    <td><img src="docs/screenshots/04-habits.png" width="200" alt="Habits screen" /></td>
+  </tr>
+</table>
+</div>
+
+---
+
+## Why Tazk? (Privacy & Ownership First)
 
 Like [Super Productivity](https://github.com/super-productivity/super-productivity), **Tazk** is built around complete respect for your data:
 
@@ -22,6 +45,7 @@ Like [Super Productivity](https://github.com/super-productivity/super-productivi
 - **No Internet Permission:** The app does not even declare `android.permission.INTERNET` in `AndroidManifest.xml` — your data physically cannot leave your device.
 - **No Account or Paywall:** Open the app and start immediately. Every feature is free and local-first (SQLite/Room).
 - **Local JSON Backup:** Export and restore your tasks, focus sessions, and habits anytime as a portable JSON file.
+- **Lightweight & Fast:** R8-optimized **2.5 MB** APK with instant cold-start on Android 13+.
 
 ---
 
@@ -30,7 +54,7 @@ Like [Super Productivity](https://github.com/super-productivity/super-productivi
 - **Tasks (Inbox & Today):**
   - TickTick-inspired 1-tap quick capture with full monthly calendar picker, time reminders, priority levels, and automatic recurrence (*Daily, Weekdays, Weekly, Monthly*).
   - Swipe gestures to complete or postpone to tomorrow, plus a collapsible **Completed** section.
-- **Unified Agenda:**
+- **Unified Calendar:**
   - 7-day interactive week strip with a chronological vertical timeline combining scheduled tasks and habit reminders, plus an *All day* section.
 - **Focus Mode:**
   - **Pomodoro** (15/3, 25/5, 50/10) and **Stopwatch** modes with a precision chronometer dial, optional task linking, and a silent persistent notification timer.
@@ -46,8 +70,8 @@ Like [Super Productivity](https://github.com/super-productivity/super-productivi
 
 ## Installation (Beta)
 
-1. Go to the **Releases** page on GitHub.
-2. Download the latest `app-release.apk` (~2.5 MB).
+1. Go to the [**v0.1.0-beta Release**](https://github.com/erickgxbriel/tazk/releases/tag/v0.1.0-beta).
+2. Download `Tazk-v0.1.0-beta.apk` (~2.5 MB).
 3. Open the APK on your Android 13+ device and allow installation from your browser/file manager.
 
 ---

@@ -462,14 +462,6 @@ private fun FocusOrb(
                 style = AionfyTypography.displayLarge,
                 color = AionfyColors.SilverPrimary
             )
-            if (timer.mode == FocusMode.POMODORO && timer.phase != FocusPhase.IDLE) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "${stringResource(R.string.focus_net_label)}: ${formatTimerSeconds(timer.netFocusSeconds)}",
-                    color = AionfyColors.SilverSecondary,
-                    fontSize = 12.sp
-                )
-            }
         }
     }
 }
