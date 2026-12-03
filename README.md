@@ -18,12 +18,20 @@ Built with **Kotlin + Jetpack Compose** on pure **AMOLED black (`#000000`)** wit
 
 ## Screenshots
 
-<p align="center">
-  <img src="docs/screenshots/01-tasks.png" width="23%" alt="Tasks" />
-  <img src="docs/screenshots/02-calendar.png" width="23%" alt="Calendar" />
-  <img src="docs/screenshots/03-focus.png" width="23%" alt="Focus" />
-  <img src="docs/screenshots/04-habits.png" width="23%" alt="Habits" />
-</p>
+<table width="100%">
+  <tr>
+    <th width="25%" align="center">Tasks</th>
+    <th width="25%" align="center">Calendar</th>
+    <th width="25%" align="center">Focus</th>
+    <th width="25%" align="center">Habits</th>
+  </tr>
+  <tr>
+    <td width="25%" align="center"><img src="docs/screenshots/01-tasks.png" width="100%" alt="Tasks" /></td>
+    <td width="25%" align="center"><img src="docs/screenshots/02-calendar.png" width="100%" alt="Calendar" /></td>
+    <td width="25%" align="center"><img src="docs/screenshots/03-focus.png" width="100%" alt="Focus" /></td>
+    <td width="25%" align="center"><img src="docs/screenshots/04-habits.png" width="100%" alt="Habits" /></td>
+  </tr>
+</table>
 
 ---
 
