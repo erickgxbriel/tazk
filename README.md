@@ -17,25 +17,6 @@ Built with **Kotlin + Jetpack Compose** on pure **AMOLED black (`#000000`)** wit
 
 ---
 
-## Screenshots
-
-<table width="100%">
-  <tr>
-    <th width="25%" align="center">Tasks</th>
-    <th width="25%" align="center">Calendar</th>
-    <th width="25%" align="center">Focus</th>
-    <th width="25%" align="center">Habits</th>
-  </tr>
-  <tr>
-    <td width="25%" align="center"><img src="docs/screenshots/01-tasks.png" width="100%" alt="Tasks" /></td>
-    <td width="25%" align="center"><img src="docs/screenshots/02-calendar.png" width="100%" alt="Calendar" /></td>
-    <td width="25%" align="center"><img src="docs/screenshots/03-focus.png" width="100%" alt="Focus" /></td>
-    <td width="25%" align="center"><img src="docs/screenshots/04-habits.png" width="100%" alt="Habits" /></td>
-  </tr>
-</table>
-
----
-
 ## Why Tazk? (Privacy & Ownership First)
 
 **Tazk** is built around complete respect for your data:
@@ -43,23 +24,33 @@ Built with **Kotlin + Jetpack Compose** on pure **AMOLED black (`#000000`)** wit
 - **Zero Data Collection:** Tazk does **not** collect analytics, telemetry, or crash reports.
 - **No Internet Permission:** The app does not even declare `android.permission.INTERNET` in `AndroidManifest.xml` — your data physically cannot leave your device.
 - **No Account or Paywall:** Open the app and start immediately. Every feature is free and local-first (SQLite/Room).
-- **Local JSON Backup:** Export and restore your tasks, focus sessions, and habits anytime as a portable JSON file.
-- **Lightweight & Fast:** R8-optimized **2.5 MB** APK with instant cold-start on Android 13+.
+- **Local & Automatic SAF Backup:** Export and restore portable JSON backups anytime, or enable daily automatic backups to any local folder via Storage Access Framework (with a 30-day reminder).
+- **Lightweight & Fast:** R8-optimized **2.7 MB** APK with instant cold-start on Android 13+.
 
 ---
 
 ## Features
 
 - **Tasks (Inbox & Today):**
-  - TickTick-inspired 1-tap quick capture with full monthly calendar picker, time reminders, priority levels, and automatic recurrence (*Daily, Weekdays, Weekly, Monthly*).
+  - 1-tap quick capture with full monthly calendar picker, time reminders, priority levels, and automatic recurrence (*Daily, Weekdays, Weekly, Monthly*).
+  - Inline **Subtasks** checklist (full-row clickable), optional **Notes**, and automatic saving when dismissing the task sheet.
   - Swipe gestures to complete or postpone to tomorrow, plus a collapsible **Completed** section.
 - **Unified Calendar:**
   - 7-day interactive week strip with a chronological vertical timeline combining scheduled tasks and habit reminders, plus an *All day* section.
 - **Focus Mode:**
   - **Pomodoro** (15/3, 25/5, 50/10) and **Stopwatch** modes with a precision chronometer dial, optional task linking, and a silent persistent notification timer.
+  - Full-screen AMOLED completion alert (including over the lock screen via `USE_FULL_SCREEN_INTENT`) with configurable alert modes (*Sound + Vibrate*, *Vibrate*, *Silent*) and optional auto-start for Break / Next Pomodoro.
+  - **Quick Settings Tile** (*Tazk Focus*) to start or pause Pomodoro directly from the Android notification shade.
   - Incomplete Pomodoro sessions and accidental `< 60s` stopwatch runs are automatically discarded.
 - **Habits:**
   - Flexible frequencies (*Every day*, *Specific days*, *X times/week*), 7-day weekly consistency grid, active streaks, and exact daily reminders.
+- **Global Search:**
+  - Accent-insensitive search across tasks, notes, subtasks, habits, and completed focus sessions from the top bar of every tab.
+- **AMOLED Home Screen Widgets:**
+  - **Tazk • Today:** Resizable list of today's & overdue tasks with one-tap completion (preserving recurrence) and a `+` quick-add button.
+  - **Tazk • Quick Add:** Compact one-tap shortcut to capture a new task immediately.
+  - **Tazk • Habits:** Today's habits with direct check-in and live streak counter.
+  - **Tazk • Focus:** Live Pomodoro phase/timer widget with Play / Pause / Resume controls.
 - **Statistics:**
   - Period filter (*Day / Week / Month / All*), focus efficiency (*net vs paused*), focus history with manual session logging, and task focus ranking.
 - **Multilingual:**
@@ -74,7 +65,7 @@ Built with **Kotlin + Jetpack Compose** on pure **AMOLED black (`#000000`)** wit
 
 ### Option 2: Direct APK
 1. Go to the [**latest GitHub Release**](https://github.com/erickgxbriel/tazk/releases).
-2. Download the latest `Tazk-v*.apk` (~2.6 MB).
+2. Download the latest `Tazk-v*.apk` (~2.7 MB).
 3. Open the APK on your Android 13+ device and allow installation from your browser/file manager.
 
 ---
@@ -107,9 +98,9 @@ keyPassword=your_key_password
 ## Tech Stack
 
 - **UI:** Jetpack Compose, Material 3, Haze (GPU backdrop blur), AGSL `RuntimeShader`
-- **Persistence:** Room (SQLite) + `SharedPreferences`
+- **Persistence & Backup:** Room (SQLite), `SharedPreferences`, Storage Access Framework (`DocumentsContract`)
 - **Concurrency:** Kotlin Coroutines & `StateFlow`
-- **System Integration:** `AlarmManager`, `ForegroundService`, `LocaleManager`
+- **System Integration:** `AlarmManager`, `ForegroundService`, `TileService`, `AppWidgetProvider`, `LocaleManager`
 
 ---
 
