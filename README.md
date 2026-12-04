@@ -5,7 +5,7 @@
 **A minimalist, privacy-first Android task, agenda, focus, and habit tracker.**  
 Built with **Kotlin + Jetpack Compose** on pure **AMOLED black (`#000000`)** with **Liquid Glass** surfaces.
 
-[![Download Beta](https://img.shields.io/badge/Download-v0.1.0--beta%20APK-F5F5F7?style=for-the-badge&logo=android&logoColor=000000)](https://github.com/erickgxbriel/tazk/releases/tag/v0.1.0-beta)
+[![Download Latest Release](https://img.shields.io/github/v/release/erickgxbriel/tazk?include_prereleases&label=Download&color=F5F5F7&style=for-the-badge&logo=android&logoColor=000000)](https://github.com/erickgxbriel/tazk/releases)
 
 ![Android 13+](https://img.shields.io/badge/Android-13%2B%20(API%2033%2B)-000000?style=flat-square&logo=android&logoColor=F5F5F7)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.1-000000?style=flat-square&logo=kotlin&logoColor=F5F5F7)
@@ -68,8 +68,8 @@ Built with **Kotlin + Jetpack Compose** on pure **AMOLED black (`#000000`)** wit
 
 ## Installation (Beta)
 
-1. Go to the [**v0.1.0-beta Release**](https://github.com/erickgxbriel/tazk/releases/tag/v0.1.0-beta).
-2. Download `Tazk-v0.1.0-beta.apk` (~2.5 MB).
+1. Go to the [**latest GitHub Release**](https://github.com/erickgxbriel/tazk/releases).
+2. Download the latest `Tazk-v*.apk` (~2.6 MB).
 3. Open the APK on your Android 13+ device and allow installation from your browser/file manager.
 
 ---
