@@ -87,6 +87,15 @@
     <string name="focus_net_label">Líquido</string>
     <string name="focus_notif_channel_name">Modo Foco</string>
     <string name="focus_notif_channel_desc">Temporizador ativo de foco e Pomodoro</string>
+    <string name="focus_alarm_channel_name">Alertas do Pomodoro</string>
+    <string name="focus_alarm_channel_desc">Alerta em tela cheia ao finalizar foco ou pausa</string>
+    <string name="focus_done_title">Foco concluído</string>
+    <string name="focus_done_subtitle_fmt">%1$d min de foco registrados</string>
+    <string name="focus_start_break_fmt">Iniciar pausa (%1$d min)</string>
+    <string name="focus_done_dismiss">Concluir</string>
+    <string name="break_done_title">Pausa finalizada</string>
+    <string name="break_done_subtitle">Pronto para o próximo bloco de foco?</string>
+    <string name="focus_start_next">Novo Pomodoro</string>
 
     <!-- Hábitos -->
     <string name="habits_title">Hábitos</string>
@@ -153,6 +162,7 @@
     <string name="settings_notif_denied">Permissão desativada — toque para ativar</string>
     <string name="settings_test_notif">Testar notificação agora</string>
     <string name="settings_open_sys_notif">Ajustes do sistema</string>
+    <string name="settings_fullscreen_perm">Permitir alerta em tela cheia</string>
     <string name="notif_test_title">Tazk • Teste de notificação</string>
     <string name="notif_test_body">Tudo certo! Seus lembretes vão aparecer assim.</string>
     <string name="msg_test_notif_sent">Notificação de teste enviada</string>

@@ -40,11 +40,21 @@ class FocusTimerEngineTest {
         repeat(30) { engine.tickOneSecond() }
         scope.advanceUntilIdle()
 
-        assertEquals(FocusPhase.BREAK_RUNNING, engine.state.value.phase)
+        assertEquals(FocusPhase.FOCUS_COMPLETED, engine.state.value.phase)
         assertEquals(1, saved.size)
         assertEquals(60, saved.first().netFocusSeconds)
         assertEquals(10, saved.first().pausedSeconds)
         assertTrue(saved.first().isCompleted)
+
+        engine.startBreakFromAlert()
+        assertEquals(FocusPhase.BREAK_RUNNING, engine.state.value.phase)
+        repeat(60) { engine.tickOneSecond() }
+        assertEquals(FocusPhase.BREAK_COMPLETED, engine.state.value.phase)
+
+        engine.startNextPomodoroFromAlert()
+        assertEquals(FocusPhase.RUNNING, engine.state.value.phase)
+        engine.dismissCompletionToIdle()
+        assertEquals(FocusPhase.IDLE, engine.state.value.phase)
     }
 
     @Test

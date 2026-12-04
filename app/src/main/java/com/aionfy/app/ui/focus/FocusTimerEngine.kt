@@ -18,8 +18,10 @@ enum class FocusPhase {
     IDLE,
     RUNNING,
     PAUSED,
+    FOCUS_COMPLETED,
     BREAK_RUNNING,
-    BREAK_PAUSED
+    BREAK_PAUSED,
+    BREAK_COMPLETED
 }
 
 data class FocusTimerState(
@@ -120,8 +122,39 @@ class FocusTimerEngine(
                 _state.update { it.copy(phase = FocusPhase.BREAK_RUNNING) }
                 ensureTickerRunning()
             }
+            FocusPhase.FOCUS_COMPLETED -> startBreakFromAlert()
+            FocusPhase.BREAK_COMPLETED -> startNextPomodoroFromAlert()
             FocusPhase.RUNNING, FocusPhase.BREAK_RUNNING -> Unit
         }
+    }
+
+    fun startBreakFromAlert() {
+        _state.update {
+            it.copy(
+                phase = FocusPhase.BREAK_RUNNING,
+                remainingSeconds = it.breakDurationMinutes * 60
+            )
+        }
+        ensureTickerRunning()
+    }
+
+    fun startNextPomodoroFromAlert() {
+        _state.update {
+            it.copy(
+                mode = FocusMode.POMODORO,
+                phase = FocusPhase.RUNNING,
+                remainingSeconds = it.focusDurationMinutes * 60,
+                elapsedSeconds = 0,
+                netFocusSeconds = 0,
+                pausedSeconds = 0,
+                sessionStartedAtMillis = timeProvider()
+            )
+        }
+        ensureTickerRunning()
+    }
+
+    fun dismissCompletionToIdle() {
+        resetToIdle()
     }
 
     fun pause() {
@@ -137,7 +170,11 @@ class FocusTimerEngine(
     fun togglePlayPause() {
         when (_state.value.phase) {
             FocusPhase.RUNNING, FocusPhase.BREAK_RUNNING -> pause()
-            FocusPhase.IDLE, FocusPhase.PAUSED, FocusPhase.BREAK_PAUSED -> startOrResume()
+            FocusPhase.IDLE,
+            FocusPhase.PAUSED,
+            FocusPhase.BREAK_PAUSED,
+            FocusPhase.FOCUS_COMPLETED,
+            FocusPhase.BREAK_COMPLETED -> startOrResume()
         }
     }
 
@@ -196,8 +233,8 @@ class FocusTimerEngine(
                                 isCompleted = true
                             )
                             current.copy(
-                                phase = FocusPhase.BREAK_RUNNING,
-                                remainingSeconds = current.breakDurationMinutes * 60,
+                                phase = FocusPhase.FOCUS_COMPLETED,
+                                remainingSeconds = 0,
                                 elapsedSeconds = newElapsed,
                                 netFocusSeconds = newNet
                             )
@@ -220,24 +257,27 @@ class FocusTimerEngine(
                     val newRemaining = (current.remainingSeconds - 1).coerceAtLeast(0)
                     if (newRemaining == 0) {
                         current.copy(
-                            phase = FocusPhase.IDLE,
-                            remainingSeconds = current.focusDurationMinutes * 60,
-                            elapsedSeconds = 0,
-                            netFocusSeconds = 0,
-                            pausedSeconds = 0,
-                            sessionStartedAtMillis = 0L
+                            phase = FocusPhase.BREAK_COMPLETED,
+                            remainingSeconds = 0
                         )
                     } else {
                         current.copy(remainingSeconds = newRemaining)
                     }
                 }
-                FocusPhase.IDLE, FocusPhase.BREAK_PAUSED -> current
+                FocusPhase.IDLE,
+                FocusPhase.BREAK_PAUSED,
+                FocusPhase.FOCUS_COMPLETED,
+                FocusPhase.BREAK_COMPLETED -> current
             }
         }
         completedPomodoroSession?.let { session ->
             scope.launch { onPersistSession(session) }
         }
-        if (_state.value.phase == FocusPhase.IDLE) {
+        val currentPhase = _state.value.phase
+        if (currentPhase == FocusPhase.IDLE ||
+            currentPhase == FocusPhase.FOCUS_COMPLETED ||
+            currentPhase == FocusPhase.BREAK_COMPLETED
+        ) {
             tickerJob?.cancel()
             tickerJob = null
         }

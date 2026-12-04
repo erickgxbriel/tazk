@@ -87,6 +87,15 @@
     <string name="focus_net_label">Net</string>
     <string name="focus_notif_channel_name">Focus Mode</string>
     <string name="focus_notif_channel_desc">Active Focus and Pomodoro timer</string>
+    <string name="focus_alarm_channel_name">Pomodoro Alerts</string>
+    <string name="focus_alarm_channel_desc">Full-screen alert when focus or break ends</string>
+    <string name="focus_done_title">Focus complete</string>
+    <string name="focus_done_subtitle_fmt">%1$d min of focus logged</string>
+    <string name="focus_start_break_fmt">Start break (%1$d min)</string>
+    <string name="focus_done_dismiss">Done</string>
+    <string name="break_done_title">Break finished</string>
+    <string name="break_done_subtitle">Ready for your next focus session?</string>
+    <string name="focus_start_next">New Pomodoro</string>
 
     <!-- Habits -->
     <string name="habits_title">Habits</string>
@@ -153,6 +162,7 @@
     <string name="settings_notif_denied">Permission disabled — tap to enable</string>
     <string name="settings_test_notif">Send test notification</string>
     <string name="settings_open_sys_notif">System settings</string>
+    <string name="settings_fullscreen_perm">Allow full-screen alerts</string>
     <string name="notif_test_title">Tazk • Test notification</string>
     <string name="notif_test_body">All set! Your reminders will look like this.</string>
     <string name="msg_test_notif_sent">Test notification sent</string>

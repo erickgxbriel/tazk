@@ -87,6 +87,15 @@
     <string name="focus_net_label">Neto</string>
     <string name="focus_notif_channel_name">Modo Enfoque</string>
     <string name="focus_notif_channel_desc">Temporizador activo de enfoque y Pomodoro</string>
+    <string name="focus_alarm_channel_name">Alertas de Pomodoro</string>
+    <string name="focus_alarm_channel_desc">Alerta en pantalla completa al terminar enfoque o descanso</string>
+    <string name="focus_done_title">Enfoque completado</string>
+    <string name="focus_done_subtitle_fmt">%1$d min de enfoque registrados</string>
+    <string name="focus_start_break_fmt">Iniciar descanso (%1$d min)</string>
+    <string name="focus_done_dismiss">Finalizar</string>
+    <string name="break_done_title">Descanso terminado</string>
+    <string name="break_done_subtitle">¿Listo para tu próximo bloque de enfoque?</string>
+    <string name="focus_start_next">Nuevo Pomodoro</string>
 
     <!-- Hábitos -->
     <string name="habits_title">Hábitos</string>
@@ -153,6 +162,7 @@
     <string name="settings_notif_denied">Permiso desactivado — toca para activar</string>
     <string name="settings_test_notif">Probar notificación ahora</string>
     <string name="settings_open_sys_notif">Ajustes del sistema</string>
+    <string name="settings_fullscreen_perm">Permitir alertas en pantalla completa</string>
     <string name="notif_test_title">Tazk • Notificación de prueba</string>
     <string name="notif_test_body">¡Todo listo! Así aparecerán tus recordatorios.</string>
     <string name="msg_test_notif_sent">Notificación de prueba enviada</string>

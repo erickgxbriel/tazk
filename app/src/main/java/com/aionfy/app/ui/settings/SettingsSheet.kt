@@ -3,8 +3,10 @@ package com.aionfy.app.ui.settings
 import android.Manifest
 import android.app.AlarmManager
 import android.app.LocaleManager
+import android.app.NotificationManager
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.LocaleList
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -86,6 +88,7 @@ fun SettingsSheet(
     var nameInput by remember(savedName) { mutableStateOf(savedName) }
     val localeManager = remember { context.getSystemService(LocaleManager::class.java) }
     val alarmManager = remember { context.getSystemService(AlarmManager::class.java) }
+    val notificationManager = remember { context.getSystemService(NotificationManager::class.java) }
 
     val currentTag = remember(localeManager.applicationLocales) {
         val locales = localeManager.applicationLocales
@@ -99,6 +102,13 @@ fun SettingsSheet(
 
     var notifGranted by remember { mutableStateOf(NotificationTestHelper.hasNotificationPermission(context)) }
     val canExactAlarms = remember { alarmManager.canScheduleExactAlarms() }
+    val canFullScreen = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            notificationManager.canUseFullScreenIntent()
+        } else {
+            true
+        }
+    }
 
     val msgTestSent = stringResource(R.string.msg_test_notif_sent)
     val msgExported = stringResource(R.string.msg_backup_exported)
@@ -444,6 +454,31 @@ fun SettingsSheet(
                     ) {
                         Text(
                             text = stringResource(R.string.settings_open_sys_notif),
+                            color = AionfyColors.SilverPrimary,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+
+                if (!canFullScreen && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(40.dp)
+                            .obsidianCard(shape = RoundedCornerShape(14.dp), active = true, elevated = true)
+                            .clickable {
+                                context.startActivity(
+                                    Intent(
+                                        Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                                        Uri.parse("package:${context.packageName}")
+                                    )
+                                )
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_fullscreen_perm),
                             color = AionfyColors.SilverPrimary,
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.Medium

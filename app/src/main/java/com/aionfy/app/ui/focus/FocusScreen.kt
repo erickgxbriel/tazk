@@ -348,6 +348,8 @@ private fun FocusOrb(
             FocusPhase.RUNNING -> R.string.focus_phase_focus
             FocusPhase.PAUSED, FocusPhase.BREAK_PAUSED -> R.string.focus_phase_paused
             FocusPhase.BREAK_RUNNING -> R.string.focus_phase_break
+            FocusPhase.FOCUS_COMPLETED -> R.string.focus_done_title
+            FocusPhase.BREAK_COMPLETED -> R.string.break_done_title
         }
     )
 
