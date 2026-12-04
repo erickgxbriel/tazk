@@ -6,6 +6,7 @@
 Built with **Kotlin + Jetpack Compose** on pure **AMOLED black (`#000000`)** with **Liquid Glass** surfaces.
 
 [![Download Latest Release](https://img.shields.io/github/v/release/erickgxbriel/tazk?include_prereleases&label=Download&color=F5F5F7&style=for-the-badge&logo=android&logoColor=000000)](https://github.com/erickgxbriel/tazk/releases)
+[![Get it on Obtainium](https://img.shields.io/badge/Obtainium-Add%20App-161618?style=for-the-badge&logo=android&logoColor=F5F5F7)](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%7B%22id%22%3A%22com.tazk.app%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Ferickgxbriel%2Ftazk%22%2C%22author%22%3A%22erickgxbriel%22%2C%22name%22%3A%22Tazk%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%7D%22%7D)
 
 ![Android 13+](https://img.shields.io/badge/Android-13%2B%20(API%2033%2B)-000000?style=flat-square&logo=android&logoColor=F5F5F7)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.1-000000?style=flat-square&logo=kotlin&logoColor=F5F5F7)
@@ -68,6 +69,10 @@ Built with **Kotlin + Jetpack Compose** on pure **AMOLED black (`#000000`)** wit
 
 ## Installation (Beta)
 
+### Option 1: Obtainium (Recommended for auto-updates)
+- Tap [**Add Tazk to Obtainium**](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%7B%22id%22%3A%22com.tazk.app%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Ferickgxbriel%2Ftazk%22%2C%22author%22%3A%22erickgxbriel%22%2C%22name%22%3A%22Tazk%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%7D%22%7D) on your Android device (preconfigured with `includePrereleases: true`).
+
+### Option 2: Direct APK
 1. Go to the [**latest GitHub Release**](https://github.com/erickgxbriel/tazk/releases).
 2. Download the latest `Tazk-v*.apk` (~2.6 MB).
 3. Open the APK on your Android 13+ device and allow installation from your browser/file manager.
