@@ -5,6 +5,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+enum class FocusAlertMode {
+    SOUND_AND_VIBRATE,
+    VIBRATE_ONLY,
+    SILENT
+}
+
 class UserPreferences(context: Context) {
     private val prefs = context.applicationContext
         .getSharedPreferences("tazk_prefs", Context.MODE_PRIVATE)
@@ -12,13 +18,75 @@ class UserPreferences(context: Context) {
     private val _userName = MutableStateFlow(prefs.getString(KEY_USER_NAME, "").orEmpty())
     val userName: StateFlow<String> = _userName.asStateFlow()
 
+    private val _focusAlertMode = MutableStateFlow(
+        runCatching {
+            FocusAlertMode.valueOf(
+                prefs.getString(KEY_FOCUS_ALERT_MODE, FocusAlertMode.SOUND_AND_VIBRATE.name)
+                    ?: FocusAlertMode.SOUND_AND_VIBRATE.name
+            )
+        }.getOrDefault(FocusAlertMode.SOUND_AND_VIBRATE)
+    )
+    val focusAlertMode: StateFlow<FocusAlertMode> = _focusAlertMode.asStateFlow()
+
+    private val _autoStartBreak = MutableStateFlow(prefs.getBoolean(KEY_AUTO_START_BREAK, false))
+    val autoStartBreak: StateFlow<Boolean> = _autoStartBreak.asStateFlow()
+
+    private val _autoStartNextPomodoro =
+        MutableStateFlow(prefs.getBoolean(KEY_AUTO_START_NEXT_POMODORO, false))
+    val autoStartNextPomodoro: StateFlow<Boolean> = _autoStartNextPomodoro.asStateFlow()
+
+    private val _autoBackupTreeUri = MutableStateFlow(prefs.getString(KEY_AUTO_BACKUP_TREE_URI, null))
+    val autoBackupTreeUri: StateFlow<String?> = _autoBackupTreeUri.asStateFlow()
+
+    private val _autoBackupEnabled = MutableStateFlow(prefs.getBoolean(KEY_AUTO_BACKUP_ENABLED, false))
+    val autoBackupEnabled: StateFlow<Boolean> = _autoBackupEnabled.asStateFlow()
+
+    private val _lastBackupMillis = MutableStateFlow(prefs.getLong(KEY_LAST_BACKUP_MILLIS, 0L))
+    val lastBackupMillis: StateFlow<Long> = _lastBackupMillis.asStateFlow()
+
     fun setUserName(name: String) {
         val cleaned = name.trim()
         prefs.edit().putString(KEY_USER_NAME, cleaned).apply()
         _userName.value = cleaned
     }
 
+    fun setFocusAlertMode(mode: FocusAlertMode) {
+        prefs.edit().putString(KEY_FOCUS_ALERT_MODE, mode.name).apply()
+        _focusAlertMode.value = mode
+    }
+
+    fun setAutoStartBreak(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_START_BREAK, enabled).apply()
+        _autoStartBreak.value = enabled
+    }
+
+    fun setAutoStartNextPomodoro(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_START_NEXT_POMODORO, enabled).apply()
+        _autoStartNextPomodoro.value = enabled
+    }
+
+    fun setAutoBackupFolder(treeUri: String?) {
+        prefs.edit().putString(KEY_AUTO_BACKUP_TREE_URI, treeUri).apply()
+        _autoBackupTreeUri.value = treeUri
+    }
+
+    fun setAutoBackupEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_BACKUP_ENABLED, enabled).apply()
+        _autoBackupEnabled.value = enabled
+    }
+
+    fun setLastBackupMillis(millis: Long) {
+        prefs.edit().putLong(KEY_LAST_BACKUP_MILLIS, millis).apply()
+        _lastBackupMillis.value = millis
+    }
+
     private companion object {
         const val KEY_USER_NAME = "user_name"
+        const val KEY_FOCUS_ALERT_MODE = "focus_alert_mode"
+        const val KEY_AUTO_START_BREAK = "auto_start_break"
+        const val KEY_AUTO_START_NEXT_POMODORO = "auto_start_next_pomodoro"
+        const val KEY_AUTO_BACKUP_TREE_URI = "auto_backup_tree_uri"
+        const val KEY_AUTO_BACKUP_ENABLED = "auto_backup_enabled"
+        const val KEY_LAST_BACKUP_MILLIS = "last_backup_millis"
     }
 }

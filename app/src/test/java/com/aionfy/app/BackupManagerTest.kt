@@ -7,6 +7,7 @@ import com.aionfy.app.data.local.FocusSessionEntity
 import com.aionfy.app.data.local.HabitEntity
 import com.aionfy.app.data.local.HabitFrequencyType
 import com.aionfy.app.data.local.HabitLogEntity
+import com.aionfy.app.data.local.SubtaskEntity
 import com.aionfy.app.data.local.TaskEntity
 import com.aionfy.app.data.local.TaskPriority
 import com.aionfy.app.data.local.TaskRecurrenceRule
@@ -19,12 +20,13 @@ class BackupManagerTest {
     @Test
     fun `json export and import preserves all entities and nullable fields`() {
         val original = BackupSnapshot(
-            version = 1,
+            version = 2,
             exportedAtMillis = 123456789L,
             tasks = listOf(
                 TaskEntity(
                     id = 1L,
                     title = "Estudar Kotlin",
+                    notes = "Focar em Coroutines e Flow",
                     priority = TaskPriority.HIGH,
                     dueDateEpochDay = 20790L,
                     dueTimeMinutes = 540,
@@ -43,6 +45,10 @@ class BackupManagerTest {
                     completedAtMillis = 2000L,
                     createdAtMillis = 1500L
                 )
+            ),
+            subtasks = listOf(
+                SubtaskEntity(id = 11L, taskId = 1L, title = "Ler docs", isCompleted = true, position = 0),
+                SubtaskEntity(id = 12L, taskId = 1L, title = "Fazer exercícios", isCompleted = false, position = 1)
             ),
             focusSessions = listOf(
                 FocusSessionEntity(
@@ -85,10 +91,44 @@ class BackupManagerTest {
         assertEquals(original.version, restored.version)
         assertEquals(original.exportedAtMillis, restored.exportedAtMillis)
         assertEquals(original.tasks, restored.tasks)
+        assertEquals(original.subtasks, restored.subtasks)
         assertEquals(original.focusSessions, restored.focusSessions)
         assertEquals(original.habits, restored.habits)
         assertEquals(original.habitLogs, restored.habitLogs)
         assertNull(restored.tasks[1].dueDateEpochDay)
         assertNull(restored.tasks[1].dueTimeMinutes)
+    }
+
+    @Test
+    fun `v1 backup without notes or subtasks restores cleanly with defaults`() {
+        val v1Json = """
+            {
+              "version": 1,
+              "exportedAtMillis": 1000,
+              "tasks": [
+                {
+                  "id": 7,
+                  "title": "Tarefa v1",
+                  "priority": 2,
+                  "dueDateEpochDay": null,
+                  "dueTimeMinutes": null,
+                  "recurrenceRule": "NONE",
+                  "isCompleted": false,
+                  "completedAtMillis": null,
+                  "createdAtMillis": 900
+                }
+              ],
+              "focusSessions": [],
+              "habits": [],
+              "habitLogs": []
+            }
+        """.trimIndent()
+
+        val restored = BackupManager.fromJson(v1Json)
+
+        assertEquals(1, restored.version)
+        assertEquals(1, restored.tasks.size)
+        assertEquals("", restored.tasks[0].notes)
+        assertEquals(emptyList<SubtaskEntity>(), restored.subtasks)
     }
 }

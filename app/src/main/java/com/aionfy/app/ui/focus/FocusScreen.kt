@@ -80,6 +80,7 @@ import kotlin.math.sin
 fun FocusScreen(
     viewModel: FocusViewModel,
     hazeState: HazeState,
+    onOpenSearch: () -> Unit = {},
     onOpenStats: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
@@ -123,6 +124,7 @@ fun FocusScreen(
     ) {
         TopHeaderBar(
             title = stringResource(R.string.tab_focus),
+            onOpenSearch = onOpenSearch,
             onOpenStats = onOpenStats,
             onOpenSettings = onOpenSettings
         )

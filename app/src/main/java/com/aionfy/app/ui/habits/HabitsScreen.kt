@@ -95,6 +95,7 @@ import java.util.Locale
 fun HabitsScreen(
     viewModel: HabitsViewModel,
     hazeState: HazeState,
+    onOpenSearch: () -> Unit = {},
     onOpenStats: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
@@ -116,6 +117,7 @@ fun HabitsScreen(
         TopHeaderBar(
             title = stringResource(R.string.habits_title),
             subtitle = subtitle,
+            onOpenSearch = onOpenSearch,
             onOpenStats = onOpenStats,
             onOpenSettings = onOpenSettings
         )

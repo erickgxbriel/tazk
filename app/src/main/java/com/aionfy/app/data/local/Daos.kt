@@ -50,6 +50,13 @@ interface TaskDao {
     @Query("SELECT * FROM tasks ORDER BY id ASC")
     suspend fun getAllTasksOnce(): List<TaskEntity>
 
+    @Query(
+        "SELECT * FROM tasks WHERE isCompleted = 0 AND dueDateEpochDay IS NOT NULL " +
+            "AND dueDateEpochDay <= :todayEpochDay " +
+            "ORDER BY dueDateEpochDay ASC, priority DESC, dueTimeMinutes ASC, createdAtMillis DESC"
+    )
+    suspend fun getTodayAndOverdueTasksOnce(todayEpochDay: Long): List<TaskEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(task: TaskEntity): Long
 
@@ -70,6 +77,39 @@ interface TaskDao {
             "WHERE isCompleted = 0 AND dueDateEpochDay IS NOT NULL AND dueDateEpochDay < :todayEpochDay"
     )
     suspend fun postponeAllOverdueToToday(todayEpochDay: Long)
+}
+
+@Dao
+interface SubtaskDao {
+    @Query("SELECT * FROM subtasks ORDER BY position ASC, id ASC")
+    fun observeAllSubtasks(): Flow<List<SubtaskEntity>>
+
+    @Query("SELECT * FROM subtasks WHERE taskId = :taskId ORDER BY position ASC, id ASC")
+    fun observeSubtasksForTask(taskId: Long): Flow<List<SubtaskEntity>>
+
+    @Query("SELECT * FROM subtasks ORDER BY id ASC")
+    suspend fun getAllSubtasksOnce(): List<SubtaskEntity>
+
+    @Query("SELECT * FROM subtasks WHERE taskId = :taskId ORDER BY position ASC, id ASC")
+    suspend fun getSubtasksForTaskOnce(taskId: Long): List<SubtaskEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(subtask: SubtaskEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(subtasks: List<SubtaskEntity>)
+
+    @Update
+    suspend fun update(subtask: SubtaskEntity)
+
+    @Delete
+    suspend fun delete(subtask: SubtaskEntity)
+
+    @Query("DELETE FROM subtasks WHERE taskId = :taskId")
+    suspend fun deleteForTask(taskId: Long)
+
+    @Query("DELETE FROM subtasks")
+    suspend fun deleteAll()
 }
 
 @Dao

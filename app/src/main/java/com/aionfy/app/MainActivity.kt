@@ -1,5 +1,6 @@
 package com.aionfy.app
 
+import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -25,6 +26,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +50,7 @@ import com.aionfy.app.ui.focus.FocusScreen
 import com.aionfy.app.ui.focus.FocusViewModel
 import com.aionfy.app.ui.habits.HabitsScreen
 import com.aionfy.app.ui.habits.HabitsViewModel
+import com.aionfy.app.ui.search.GlobalSearchSheet
 import com.aionfy.app.ui.settings.SettingsSheet
 import com.aionfy.app.ui.stats.StatsSheet
 import com.aionfy.app.ui.tasks.TasksScreen
@@ -55,9 +58,21 @@ import com.aionfy.app.ui.tasks.TasksViewModel
 import com.aionfy.app.ui.theme.AionfyColors
 import com.aionfy.app.ui.theme.AionfyTheme
 import dev.chrisbanes.haze.HazeState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+data class LaunchCommand(
+    val tabName: String? = null,
+    val openQuickAdd: Boolean = false,
+    val nonce: Long = System.nanoTime()
+)
 
 class MainActivity : ComponentActivity() {
+
+    private val launchCommand = MutableStateFlow<LaunchCommand?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -66,17 +81,43 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
         )
         super.onCreate(savedInstanceState)
+        dispatchLaunchIntent(intent)
 
         setContent {
             AionfyTheme {
-                TazkRootScreen()
+                TazkRootScreen(
+                    launchCommandState = launchCommand,
+                    onConsumeLaunchCommand = { launchCommand.value = null }
+                )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        dispatchLaunchIntent(intent)
+    }
+
+    private fun dispatchLaunchIntent(intent: Intent?) {
+        val openQuickAdd = intent?.getBooleanExtra(EXTRA_OPEN_QUICK_ADD, false) == true
+        val tabName = intent?.getStringExtra(EXTRA_OPEN_TAB)
+        if (openQuickAdd || !tabName.isNullOrBlank()) {
+            launchCommand.value = LaunchCommand(tabName = tabName, openQuickAdd = openQuickAdd)
+        }
+    }
+
+    companion object {
+        const val EXTRA_OPEN_QUICK_ADD = "com.tazk.app.EXTRA_OPEN_QUICK_ADD"
+        const val EXTRA_OPEN_TAB = "com.tazk.app.EXTRA_OPEN_TAB"
     }
 }
 
 @Composable
-private fun TazkRootScreen() {
+private fun TazkRootScreen(
+    launchCommandState: StateFlow<LaunchCommand?>,
+    onConsumeLaunchCommand: () -> Unit
+) {
     val container = (LocalContext.current.applicationContext as AionfyApplication).container
 
     val tasksViewModel: TasksViewModel = viewModel(
@@ -93,9 +134,29 @@ private fun TazkRootScreen() {
     )
 
     var selectedTab by rememberSaveable { mutableStateOf(AionfyTab.TASKS) }
+    var showSearchSheet by remember { mutableStateOf(false) }
     var showStatsSheet by remember { mutableStateOf(false) }
     var showSettingsSheet by remember { mutableStateOf(false) }
     val userName by container.userPreferences.userName.collectAsState()
+    val pendingLaunchCommand by launchCommandState.collectAsState()
+
+    LaunchedEffect(pendingLaunchCommand) {
+        val cmd = pendingLaunchCommand ?: return@LaunchedEffect
+        cmd.tabName?.let { name ->
+            AionfyTab.entries.firstOrNull { it.name == name }?.let { selectedTab = it }
+        }
+        if (cmd.openQuickAdd) {
+            selectedTab = AionfyTab.TASKS
+            tasksViewModel.openQuickAdd()
+        }
+        onConsumeLaunchCommand()
+    }
+
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) {
+            container.autoBackupManager.runIfDue()
+        }
+    }
 
     val hazeState = remember { HazeState() }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -137,6 +198,7 @@ private fun TazkRootScreen() {
                         focusViewModel.linkTaskById(taskId)
                         selectedTab = AionfyTab.FOCUS
                     },
+                    onOpenSearch = { showSearchSheet = true },
                     onOpenStats = { showStatsSheet = true },
                     onOpenSettings = { showSettingsSheet = true },
                     onShowMessage = ::showMessage
@@ -148,18 +210,21 @@ private fun TazkRootScreen() {
                         tasksViewModel.openEdit(task)
                         selectedTab = AionfyTab.TASKS
                     },
+                    onOpenSearch = { showSearchSheet = true },
                     onOpenStats = { showStatsSheet = true },
                     onOpenSettings = { showSettingsSheet = true }
                 )
                 AionfyTab.FOCUS -> FocusScreen(
                     viewModel = focusViewModel,
                     hazeState = hazeState,
+                    onOpenSearch = { showSearchSheet = true },
                     onOpenStats = { showStatsSheet = true },
                     onOpenSettings = { showSettingsSheet = true }
                 )
                 AionfyTab.HABITS -> HabitsScreen(
                     viewModel = habitsViewModel,
                     hazeState = hazeState,
+                    onOpenSearch = { showSearchSheet = true },
                     onOpenStats = { showStatsSheet = true },
                     onOpenSettings = { showSettingsSheet = true }
                 )
@@ -216,6 +281,26 @@ private fun TazkRootScreen() {
         )
     }
 
+    if (showSearchSheet) {
+        GlobalSearchSheet(
+            repository = container.repository,
+            onSelectTask = { task ->
+                showSearchSheet = false
+                tasksViewModel.openEdit(task)
+                selectedTab = AionfyTab.TASKS
+            },
+            onSelectHabit = {
+                showSearchSheet = false
+                selectedTab = AionfyTab.HABITS
+            },
+            onSelectFocus = {
+                showSearchSheet = false
+                selectedTab = AionfyTab.FOCUS
+            },
+            onDismiss = { showSearchSheet = false }
+        )
+    }
+
     if (showStatsSheet) {
         StatsSheet(
             repository = container.repository,
@@ -227,6 +312,7 @@ private fun TazkRootScreen() {
         SettingsSheet(
             repository = container.repository,
             userPreferences = container.userPreferences,
+            autoBackupManager = container.autoBackupManager,
             taskReminderScheduler = container.taskReminderScheduler,
             habitReminderScheduler = container.habitReminderScheduler,
             onShowMessage = { showMessage(it) },

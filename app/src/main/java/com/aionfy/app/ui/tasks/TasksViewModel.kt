@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.aionfy.app.data.AionfyRepository
+import com.aionfy.app.data.local.SubtaskEntity
 import com.aionfy.app.data.local.TaskEntity
 import com.aionfy.app.data.local.TaskPriority
 import com.aionfy.app.data.local.TaskRecurrenceRule
@@ -21,12 +22,18 @@ enum class TaskFilter {
     TODAY
 }
 
+data class SubtaskDraft(
+    val title: String,
+    val isCompleted: Boolean = false
+)
+
 data class TasksUiState(
     val selectedFilter: TaskFilter = TaskFilter.INBOX,
     val inboxTasks: List<TaskEntity> = emptyList(),
     val overdueTasks: List<TaskEntity> = emptyList(),
     val todayTasks: List<TaskEntity> = emptyList(),
     val completedTasks: List<TaskEntity> = emptyList(),
+    val subtasksByTaskId: Map<Long, List<SubtaskEntity>> = emptyMap(),
     val isSheetOpen: Boolean = false,
     val editingTask: TaskEntity? = null,
     val defaultDueEpochDayForNew: Long? = null
@@ -47,9 +54,11 @@ class TasksViewModel(
         selectedFilter,
         repository.observeInboxTasks(),
         repository.observeTodayAndOverdueTasks(todayEpochDay),
-        repository.observeCompletedTasks(),
+        combine(repository.observeCompletedTasks(), repository.observeAllSubtasks()) { completed, allSubtasks ->
+            completed to allSubtasks
+        },
         combine(sheetState, customDefaultDueEpochDay) { sheet, customDue -> sheet to customDue }
-    ) { filter, inbox, todayAndOverdue, completed, (sheet, customDue) ->
+    ) { filter, inbox, todayAndOverdue, (completed, allSubtasks), (sheet, customDue) ->
         val (isOpen, editing) = sheet
         val today = todayEpochDay
         val overdue = todayAndOverdue.filter { (it.dueDateEpochDay ?: today) < today }
@@ -60,6 +69,7 @@ class TasksViewModel(
             overdueTasks = overdue,
             todayTasks = todayOnly,
             completedTasks = completed,
+            subtasksByTaskId = allSubtasks.groupBy { it.taskId },
             isSheetOpen = isOpen,
             editingTask = editing,
             defaultDueEpochDayForNew = customDue ?: if (filter == TaskFilter.TODAY) today else null
@@ -91,29 +101,43 @@ class TasksViewModel(
 
     fun saveTask(
         title: String,
+        notes: String = "",
         priority: TaskPriority,
         dueDateEpochDay: Long?,
         dueTimeMinutes: Int?,
-        recurrenceRule: TaskRecurrenceRule
+        recurrenceRule: TaskRecurrenceRule,
+        subtaskDrafts: List<SubtaskDraft> = emptyList()
     ) {
         val trimmed = title.trim()
         if (trimmed.isEmpty()) return
+        val cleanedNotes = notes.trim()
         val existing = sheetState.value.second
         viewModelScope.launch {
             val entity = existing?.copy(
                 title = trimmed,
+                notes = cleanedNotes,
                 priority = priority,
                 dueDateEpochDay = dueDateEpochDay,
                 dueTimeMinutes = dueTimeMinutes,
                 recurrenceRule = recurrenceRule
             ) ?: TaskEntity(
                 title = trimmed,
+                notes = cleanedNotes,
                 priority = priority,
                 dueDateEpochDay = dueDateEpochDay,
                 dueTimeMinutes = dueTimeMinutes,
                 recurrenceRule = recurrenceRule
             )
             val savedId = repository.saveTask(entity)
+            val subtaskEntities = subtaskDrafts.mapIndexed { idx, draft ->
+                SubtaskEntity(
+                    taskId = savedId,
+                    title = draft.title,
+                    isCompleted = draft.isCompleted,
+                    position = idx
+                )
+            }
+            repository.replaceSubtasksForTask(savedId, subtaskEntities)
             reminderScheduler.schedule(entity.copy(id = savedId))
             dismissSheet()
         }
@@ -135,12 +159,20 @@ class TasksViewModel(
                 if (nextDay != null) {
                     val nextTask = TaskEntity(
                         title = task.title,
+                        notes = task.notes,
                         priority = task.priority,
                         dueDateEpochDay = nextDay,
                         dueTimeMinutes = task.dueTimeMinutes,
                         recurrenceRule = task.recurrenceRule
                     )
                     val nextId = repository.saveTask(nextTask)
+                    val existingSubtasks = repository.getSubtasksForTask(task.id)
+                    if (existingSubtasks.isNotEmpty()) {
+                        repository.replaceSubtasksForTask(
+                            nextId,
+                            existingSubtasks.map { it.copy(id = 0, taskId = nextId, isCompleted = false) }
+                        )
+                    }
                     reminderScheduler.schedule(nextTask.copy(id = nextId))
                 }
             }

@@ -30,6 +30,7 @@ enum class TaskRecurrenceRule {
 data class TaskEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
+    val notes: String = "",
     val priority: TaskPriority = TaskPriority.NONE,
     val dueDateEpochDay: Long? = null,
     val dueTimeMinutes: Int? = null,
@@ -37,6 +38,26 @@ data class TaskEntity(
     val isCompleted: Boolean = false,
     val completedAtMillis: Long? = null,
     val createdAtMillis: Long = System.currentTimeMillis()
+)
+
+@Entity(
+    tableName = "subtasks",
+    indices = [Index(value = ["taskId"])],
+    foreignKeys = [
+        ForeignKey(
+            entity = TaskEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["taskId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ]
+)
+data class SubtaskEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val taskId: Long,
+    val title: String,
+    val isCompleted: Boolean = false,
+    val position: Int = 0
 )
 
 enum class FocusMode {

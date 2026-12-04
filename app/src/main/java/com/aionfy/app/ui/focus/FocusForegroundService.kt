@@ -5,14 +5,18 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
+import android.service.quicksettings.TileService
 import androidx.core.app.NotificationCompat
 import com.aionfy.app.AionfyApplication
 import com.aionfy.app.MainActivity
 import com.aionfy.app.R
+import com.aionfy.app.data.FocusAlertMode
+import com.aionfy.app.widget.TazkFocusWidgetProvider
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,6 +30,8 @@ class FocusForegroundService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var collectorJob: Job? = null
     private var lastAlertedPhase: FocusPhase? = null
+    private var lastTilePhase: FocusPhase? = null
+    private var lastWidgetMinute: Int = -1
 
     private val engine: FocusTimerEngine
         get() = (application as AionfyApplication).container.focusTimerEngine
@@ -78,6 +84,16 @@ class FocusForegroundService : Service() {
             collectorJob = serviceScope.launch {
                 val manager = getSystemService(NotificationManager::class.java)
                 engine.state.collect { state ->
+                    val currentMinute = state.displaySeconds / 60
+                    val phaseChanged = lastTilePhase != state.phase
+                    if (phaseChanged) {
+                        lastTilePhase = state.phase
+                        requestTileRefresh()
+                    }
+                    if (phaseChanged || lastWidgetMinute != currentMinute) {
+                        lastWidgetMinute = currentMinute
+                        TazkFocusWidgetProvider.requestUpdate(this@FocusForegroundService)
+                    }
                     when (state.phase) {
                         FocusPhase.IDLE -> {
                             lastAlertedPhase = null
@@ -114,8 +130,21 @@ class FocusForegroundService : Service() {
     private fun stopSelfCleanly() {
         collectorJob?.cancel()
         collectorJob = null
+        lastTilePhase = null
+        lastWidgetMinute = -1
+        requestTileRefresh()
+        TazkFocusWidgetProvider.requestUpdate(this)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
+    }
+
+    private fun requestTileRefresh() {
+        runCatching {
+            TileService.requestListeningState(
+                this,
+                ComponentName(this, FocusQuickSettingsTileService::class.java)
+            )
+        }
     }
 
     private fun ensureNotificationChannels() {
@@ -143,6 +172,32 @@ class FocusForegroundService : Service() {
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             }
             manager.createNotificationChannel(alarmChannel)
+        }
+        if (manager.getNotificationChannel(ALARM_VIBRATE_CHANNEL_ID) == null) {
+            val vibrateChannel = NotificationChannel(
+                ALARM_VIBRATE_CHANNEL_ID,
+                getString(R.string.focus_alarm_vibrate_channel_name),
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = getString(R.string.focus_alarm_channel_desc)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                setSound(null, null)
+                enableVibration(true)
+            }
+            manager.createNotificationChannel(vibrateChannel)
+        }
+        if (manager.getNotificationChannel(ALARM_SILENT_CHANNEL_ID) == null) {
+            val silentChannel = NotificationChannel(
+                ALARM_SILENT_CHANNEL_ID,
+                getString(R.string.focus_alarm_silent_channel_name),
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = getString(R.string.focus_alarm_channel_desc)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                setSound(null, null)
+                enableVibration(false)
+            }
+            manager.createNotificationChannel(silentChannel)
         }
     }
 
@@ -195,7 +250,14 @@ class FocusForegroundService : Service() {
             if (isFocusDone) R.string.focus_done_dismiss else R.string.focus_finish
         )
 
-        val alarmNotification = NotificationCompat.Builder(this, ALARM_CHANNEL_ID)
+        val alertMode = (application as AionfyApplication).container.userPreferences.focusAlertMode.value
+        val alarmChannelId = when (alertMode) {
+            FocusAlertMode.SOUND_AND_VIBRATE -> ALARM_CHANNEL_ID
+            FocusAlertMode.VIBRATE_ONLY -> ALARM_VIBRATE_CHANNEL_ID
+            FocusAlertMode.SILENT -> ALARM_SILENT_CHANNEL_ID
+        }
+
+        val alarmNotification = NotificationCompat.Builder(this, alarmChannelId)
             .setSmallIcon(R.drawable.ic_stat_tazk)
             .setContentTitle(title)
             .setContentText(body)
@@ -274,6 +336,8 @@ class FocusForegroundService : Service() {
     companion object {
         private const val CHANNEL_ID = "tazk_focus_v2"
         private const val ALARM_CHANNEL_ID = "tazk_focus_alarm"
+        private const val ALARM_VIBRATE_CHANNEL_ID = "tazk_focus_alarm_vibrate"
+        private const val ALARM_SILENT_CHANNEL_ID = "tazk_focus_alarm_silent"
         private const val NOTIFICATION_ID = 1001
         private const val ALARM_NOTIFICATION_ID = 1002
         private const val ACTION_START_OR_SYNC = "com.tazk.app.focus.START"

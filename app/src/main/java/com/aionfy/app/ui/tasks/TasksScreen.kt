@@ -37,11 +37,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Checklist
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -63,6 +68,7 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -90,6 +96,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aionfy.app.R
+import com.aionfy.app.data.local.SubtaskEntity
 import com.aionfy.app.data.local.TaskEntity
 import com.aionfy.app.data.local.TaskPriority
 import com.aionfy.app.data.local.TaskRecurrenceRule
@@ -110,6 +117,7 @@ fun TasksScreen(
     userName: String,
     hazeState: HazeState,
     onFocusTask: (Long) -> Unit,
+    onOpenSearch: () -> Unit = {},
     onOpenStats: () -> Unit,
     onOpenSettings: () -> Unit,
     onShowMessage: (String, (() -> Unit)?) -> Unit,
@@ -143,6 +151,7 @@ fun TasksScreen(
             TopHeaderBar(
                 title = headerTitle,
                 subtitle = todayFormatted,
+                onOpenSearch = onOpenSearch,
                 onOpenStats = onOpenStats,
                 onOpenSettings = onOpenSettings
             )
@@ -198,6 +207,7 @@ fun TasksScreen(
                             items(state.inboxTasks, key = { it.id }) { task ->
                                 SwipeableTaskCard(
                                     task = task,
+                                    subtasks = state.subtasksByTaskId[task.id].orEmpty(),
                                     modifier = Modifier.animateItem(),
                                     onClick = { viewModel.openEdit(task) },
                                     onComplete = {
@@ -254,6 +264,7 @@ fun TasksScreen(
                                 items(state.overdueTasks, key = { it.id }) { task ->
                                     SwipeableTaskCard(
                                         task = task,
+                                        subtasks = state.subtasksByTaskId[task.id].orEmpty(),
                                         modifier = Modifier.animateItem(),
                                         onClick = { viewModel.openEdit(task) },
                                         onComplete = {
@@ -289,6 +300,7 @@ fun TasksScreen(
                                 items(state.todayTasks, key = { it.id }) { task ->
                                     SwipeableTaskCard(
                                         task = task,
+                                        subtasks = state.subtasksByTaskId[task.id].orEmpty(),
                                         modifier = Modifier.animateItem(),
                                         onClick = { viewModel.openEdit(task) },
                                         onComplete = {
@@ -312,6 +324,7 @@ fun TasksScreen(
                     item("collapsible_completed") {
                         CollapsibleCompletedSection(
                             tasks = completedForView,
+                            subtasksByTaskId = state.subtasksByTaskId,
                             expanded = completedExpanded,
                             onToggleExpand = { completedExpanded = !completedExpanded },
                             onTaskClick = { viewModel.openEdit(it) },
@@ -327,8 +340,10 @@ fun TasksScreen(
     }
 
     if (state.isSheetOpen) {
+        val existingSubtasks = state.editingTask?.let { state.subtasksByTaskId[it.id].orEmpty() }.orEmpty()
         TaskEditorBottomSheet(
             editingTask = state.editingTask,
+            existingSubtasks = existingSubtasks,
             defaultDueEpochDay = state.defaultDueEpochDayForNew,
             onDismiss = viewModel::dismissSheet,
             onSave = viewModel::saveTask,
@@ -344,6 +359,7 @@ fun TasksScreen(
 @Composable
 private fun CollapsibleCompletedSection(
     tasks: List<TaskEntity>,
+    subtasksByTaskId: Map<Long, List<SubtaskEntity>>,
     expanded: Boolean,
     onToggleExpand: () -> Unit,
     onTaskClick: (TaskEntity) -> Unit,
@@ -405,6 +421,7 @@ private fun CollapsibleCompletedSection(
                 tasks.forEach { task ->
                     TaskCardContent(
                         task = task,
+                        subtasks = subtasksByTaskId[task.id].orEmpty(),
                         onClick = { onTaskClick(task) },
                         onCheckClick = { onToggleComplete(task) }
                     )
@@ -418,6 +435,7 @@ private fun CollapsibleCompletedSection(
 @Composable
 private fun SwipeableTaskCard(
     task: TaskEntity,
+    subtasks: List<SubtaskEntity> = emptyList(),
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onComplete: () -> Unit,
@@ -508,6 +526,7 @@ private fun SwipeableTaskCard(
     ) {
         TaskCardContent(
             task = task,
+            subtasks = subtasks,
             onClick = onClick,
             onCheckClick = onComplete
         )
@@ -517,6 +536,7 @@ private fun SwipeableTaskCard(
 @Composable
 private fun TaskCardContent(
     task: TaskEntity,
+    subtasks: List<SubtaskEntity> = emptyList(),
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onCheckClick: () -> Unit
@@ -591,26 +611,63 @@ private fun TaskCardContent(
                 todayLabel = todayLabel,
                 tomorrowLabel = tomorrowLabel
             )
-            if (dateLabel != null) {
+            val hasNotes = task.notes.isNotBlank()
+            val hasSubtasks = subtasks.isNotEmpty()
+            if (dateLabel != null || hasSubtasks || hasNotes) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Schedule,
-                        contentDescription = null,
-                        tint = if (isOverdue) AionfyColors.PriorityHigh else AionfyColors.SilverSecondary,
-                        modifier = Modifier.size(12.dp)
-                    )
-                    Text(
-                        text = dateLabel,
-                        color = if (isOverdue) AionfyColors.PriorityHigh else AionfyColors.SilverSecondary,
-                        fontSize = 12.sp
-                    )
-                    if (task.recurrenceRule != TaskRecurrenceRule.NONE) {
+                    if (dateLabel != null) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Schedule,
+                                contentDescription = null,
+                                tint = if (isOverdue) AionfyColors.PriorityHigh else AionfyColors.SilverSecondary,
+                                modifier = Modifier.size(12.dp)
+                            )
+                            Text(
+                                text = dateLabel,
+                                color = if (isOverdue) AionfyColors.PriorityHigh else AionfyColors.SilverSecondary,
+                                fontSize = 12.sp
+                            )
+                            if (task.recurrenceRule != TaskRecurrenceRule.NONE) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Repeat,
+                                    contentDescription = null,
+                                    tint = AionfyColors.SilverSecondary,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                            }
+                        }
+                    }
+                    if (hasSubtasks) {
+                        val doneCount = subtasks.count { it.isCompleted }
+                        val allDone = doneCount == subtasks.size
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Checklist,
+                                contentDescription = null,
+                                tint = if (allDone) AionfyColors.SuccessGreen else AionfyColors.SilverSecondary,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                text = "$doneCount/${subtasks.size}",
+                                color = if (allDone) AionfyColors.SuccessGreen else AionfyColors.SilverSecondary,
+                                fontSize = 11.5.sp
+                            )
+                        }
+                    }
+                    if (hasNotes) {
                         Icon(
-                            imageVector = Icons.Rounded.Repeat,
+                            imageVector = Icons.Rounded.Description,
                             contentDescription = null,
                             tint = AionfyColors.SilverSecondary,
                             modifier = Modifier.size(12.dp)
@@ -673,18 +730,21 @@ private fun TasksEmptyState(title: String, subtitle: String) {
 @Composable
 private fun TaskEditorBottomSheet(
     editingTask: TaskEntity?,
+    existingSubtasks: List<SubtaskEntity>,
     defaultDueEpochDay: Long?,
     onDismiss: () -> Unit,
-    onSave: (String, TaskPriority, Long?, Int?, TaskRecurrenceRule) -> Unit,
+    onSave: (String, String, TaskPriority, Long?, Int?, TaskRecurrenceRule, List<SubtaskDraft>) -> Unit,
     onDelete: (TaskEntity) -> Unit,
     onFocusTask: (TaskEntity) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val haptic = LocalHapticFeedback.current
     val today = remember { LocalDate.now().toEpochDay() }
     val todayLabel = stringResource(R.string.date_today)
     val tomorrowLabel = stringResource(R.string.date_tomorrow)
 
     var title by remember(editingTask) { mutableStateOf(editingTask?.title ?: "") }
+    var notes by remember(editingTask) { mutableStateOf(editingTask?.notes ?: "") }
     var priority by remember(editingTask) {
         mutableStateOf(editingTask?.priority ?: TaskPriority.NONE)
     }
@@ -695,8 +755,56 @@ private fun TaskEditorBottomSheet(
     var recurrenceRule by remember(editingTask) {
         mutableStateOf(editingTask?.recurrenceRule ?: TaskRecurrenceRule.NONE)
     }
+    val initialSubtasks = remember(editingTask, existingSubtasks) {
+        existingSubtasks.map { SubtaskDraft(title = it.title, isCompleted = it.isCompleted) }
+    }
+    val subtaskDrafts = remember(editingTask, existingSubtasks) {
+        mutableStateListOf<SubtaskDraft>().apply { addAll(initialSubtasks) }
+    }
+    var newSubtaskTitle by remember(editingTask) { mutableStateOf("") }
     var showDatePicker by remember { mutableStateOf(false) }
     var showPriorityBar by remember { mutableStateOf(false) }
+    var handled by remember(editingTask) { mutableStateOf(false) }
+
+    fun effectiveSubtasks(): List<SubtaskDraft> {
+        val pending = newSubtaskTitle.trim().takeIf { it.isNotEmpty() }?.let { SubtaskDraft(title = it) }
+        return if (pending != null) subtaskDrafts.toList() + pending else subtaskDrafts.toList()
+    }
+
+    fun submitIfValid() {
+        if (title.isBlank()) return
+        handled = true
+        onSave(
+            title,
+            notes,
+            priority,
+            dueEpochDay,
+            dueTimeMinutes,
+            recurrenceRule,
+            effectiveSubtasks()
+        )
+    }
+
+    fun handleDismiss() {
+        if (handled) {
+            onDismiss()
+            return
+        }
+        val finalSubtasks = effectiveSubtasks()
+        val hasChanged = editingTask == null ||
+            title.trim() != editingTask.title ||
+            notes.trim() != editingTask.notes ||
+            priority != editingTask.priority ||
+            dueEpochDay != editingTask.dueDateEpochDay ||
+            dueTimeMinutes != editingTask.dueTimeMinutes ||
+            recurrenceRule != editingTask.recurrenceRule ||
+            finalSubtasks != initialSubtasks
+        if (hasChanged && title.isNotBlank()) {
+            submitIfValid()
+        } else {
+            onDismiss()
+        }
+    }
 
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
@@ -706,7 +814,7 @@ private fun TaskEditorBottomSheet(
     }
 
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = ::handleDismiss,
         sheetState = sheetState,
         containerColor = Color(0xFF101013),
         contentColor = AionfyColors.SilverPrimary,
@@ -715,6 +823,7 @@ private fun TaskEditorBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 18.dp, vertical = 16.dp)
         ) {
             OutlinedTextField(
@@ -733,11 +842,7 @@ private fun TaskEditorBottomSheet(
                     imeAction = ImeAction.Done
                 ),
                 keyboardActions = KeyboardActions(
-                    onDone = {
-                        if (title.isNotBlank()) {
-                            onSave(title, priority, dueEpochDay, dueTimeMinutes, recurrenceRule)
-                        }
-                    }
+                    onDone = { submitIfValid() }
                 ),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = AionfyColors.SilverPrimary,
@@ -750,6 +855,163 @@ private fun TaskEditorBottomSheet(
                     .fillMaxWidth()
                     .focusRequester(focusRequester)
             )
+
+            OutlinedTextField(
+                value = notes,
+                onValueChange = { notes = it },
+                placeholder = {
+                    Text(
+                        text = stringResource(R.string.task_notes_placeholder),
+                        color = AionfyColors.SilverMuted,
+                        fontSize = 13.5.sp
+                    )
+                },
+                minLines = 1,
+                maxLines = 4,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = AionfyColors.SilverPrimary,
+                    unfocusedTextColor = AionfyColors.SilverSecondary,
+                    cursorColor = AionfyColors.SilverPrimary,
+                    focusedBorderColor = Color.Transparent,
+                    unfocusedBorderColor = Color.Transparent
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            // Inline subtasks checklist
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (subtaskDrafts.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.task_subtasks_label),
+                        color = AionfyColors.SilverSecondary,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
+                    )
+                    subtaskDrafts.forEachIndexed { idx, draft ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .obsidianCard(shape = RoundedCornerShape(12.dp))
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    subtaskDrafts[idx] = draft.copy(isCompleted = !draft.isCompleted)
+                                }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(18.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (draft.isCompleted) AionfyColors.SilverPrimary.copy(alpha = 0.22f)
+                                        else Color.Transparent
+                                    )
+                                    .border(
+                                        1.4.dp,
+                                        if (draft.isCompleted) AionfyColors.SilverPrimary else AionfyColors.SilverSecondary,
+                                        CircleShape
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (draft.isCompleted) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        tint = AionfyColors.SilverPrimary,
+                                        modifier = Modifier.size(11.dp)
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = draft.title,
+                                color = if (draft.isCompleted) AionfyColors.SilverSecondary else AionfyColors.SilverPrimary,
+                                fontSize = 13.5.sp,
+                                textDecoration = if (draft.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(
+                                onClick = { subtaskDrafts.removeAt(idx) },
+                                modifier = Modifier.size(26.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = null,
+                                    tint = AionfyColors.SilverSecondary,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                fun appendSubtask() {
+                    val cleaned = newSubtaskTitle.trim()
+                    if (cleaned.isNotEmpty()) {
+                        subtaskDrafts.add(SubtaskDraft(title = cleaned))
+                        newSubtaskTitle = ""
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = newSubtaskTitle,
+                        onValueChange = { newSubtaskTitle = it },
+                        placeholder = {
+                            Text(
+                                text = stringResource(R.string.task_subtask_placeholder),
+                                color = AionfyColors.SilverMuted,
+                                fontSize = 13.sp
+                            )
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(onDone = { appendSubtask() }),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = AionfyColors.SilverPrimary,
+                            unfocusedTextColor = AionfyColors.SilverPrimary,
+                            cursorColor = AionfyColors.SilverPrimary,
+                            focusedBorderColor = AionfyColors.ObsidianBorderActive,
+                            unfocusedBorderColor = AionfyColors.ObsidianBorder
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .obsidianCard(
+                                shape = CircleShape,
+                                active = newSubtaskTitle.isNotBlank(),
+                                elevated = newSubtaskTitle.isNotBlank()
+                            )
+                            .clickable(enabled = newSubtaskTitle.isNotBlank()) { appendSubtask() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = null,
+                            tint = if (newSubtaskTitle.isNotBlank()) AionfyColors.SilverPrimary else AionfyColors.SilverMuted,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
 
             // Active metadata chips (when date/time/recurrence/priority are set)
             val scheduleBadge = formatTaskSchedule(
@@ -857,7 +1119,12 @@ private fun TaskEditorBottomSheet(
                         )
                     }
                     if (editingTask != null && !editingTask.isCompleted) {
-                        IconButton(onClick = { onFocusTask(editingTask) }) {
+                        IconButton(
+                            onClick = {
+                                handled = true
+                                onFocusTask(editingTask)
+                            }
+                        ) {
                             Icon(
                                 imageVector = Icons.Rounded.PlayArrow,
                                 contentDescription = stringResource(R.string.action_focus_on_task),
@@ -867,7 +1134,12 @@ private fun TaskEditorBottomSheet(
                         }
                     }
                     if (editingTask != null) {
-                        IconButton(onClick = { onDelete(editingTask) }) {
+                        IconButton(
+                            onClick = {
+                                handled = true
+                                onDelete(editingTask)
+                            }
+                        ) {
                             Icon(
                                 imageVector = Icons.Rounded.DeleteOutline,
                                 contentDescription = stringResource(R.string.action_delete),
@@ -887,9 +1159,7 @@ private fun TaskEditorBottomSheet(
                             if (canSave) AionfyColors.SilverPrimary
                             else AionfyColors.ObsidianElevated
                         )
-                        .clickable(enabled = canSave) {
-                            onSave(title, priority, dueEpochDay, dueTimeMinutes, recurrenceRule)
-                        },
+                        .clickable(enabled = canSave) { submitIfValid() },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(

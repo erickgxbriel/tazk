@@ -62,7 +62,9 @@ class FocusTimerEngine(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     private val onPersistSession: suspend (FocusSessionEntity) -> Unit = {},
     private val timeProvider: () -> Long = { System.currentTimeMillis() },
-    private val autoRunTicker: Boolean = true
+    private val autoRunTicker: Boolean = true,
+    private val autoStartBreakProvider: () -> Boolean = { false },
+    private val autoStartNextPomodoroProvider: () -> Boolean = { false }
 ) {
     private val _state = MutableStateFlow(FocusTimerState())
     val state: StateFlow<FocusTimerState> = _state.asStateFlow()
@@ -232,12 +234,23 @@ class FocusTimerEngine(
                                 endedAtMillis = timeProvider(),
                                 isCompleted = true
                             )
-                            current.copy(
-                                phase = FocusPhase.FOCUS_COMPLETED,
-                                remainingSeconds = 0,
-                                elapsedSeconds = newElapsed,
-                                netFocusSeconds = newNet
-                            )
+                            if (autoStartBreakProvider()) {
+                                current.copy(
+                                    phase = FocusPhase.BREAK_RUNNING,
+                                    remainingSeconds = current.breakDurationMinutes * 60,
+                                    elapsedSeconds = 0,
+                                    netFocusSeconds = 0,
+                                    pausedSeconds = 0,
+                                    sessionStartedAtMillis = timeProvider()
+                                )
+                            } else {
+                                current.copy(
+                                    phase = FocusPhase.FOCUS_COMPLETED,
+                                    remainingSeconds = 0,
+                                    elapsedSeconds = newElapsed,
+                                    netFocusSeconds = newNet
+                                )
+                            }
                         } else {
                             current.copy(
                                 remainingSeconds = newRemaining,
@@ -256,10 +269,22 @@ class FocusTimerEngine(
                 FocusPhase.BREAK_RUNNING -> {
                     val newRemaining = (current.remainingSeconds - 1).coerceAtLeast(0)
                     if (newRemaining == 0) {
-                        current.copy(
-                            phase = FocusPhase.BREAK_COMPLETED,
-                            remainingSeconds = 0
-                        )
+                        if (autoStartNextPomodoroProvider()) {
+                            current.copy(
+                                mode = FocusMode.POMODORO,
+                                phase = FocusPhase.RUNNING,
+                                remainingSeconds = current.focusDurationMinutes * 60,
+                                elapsedSeconds = 0,
+                                netFocusSeconds = 0,
+                                pausedSeconds = 0,
+                                sessionStartedAtMillis = timeProvider()
+                            )
+                        } else {
+                            current.copy(
+                                phase = FocusPhase.BREAK_COMPLETED,
+                                remainingSeconds = 0
+                            )
+                        }
                     } else {
                         current.copy(remainingSeconds = newRemaining)
                     }

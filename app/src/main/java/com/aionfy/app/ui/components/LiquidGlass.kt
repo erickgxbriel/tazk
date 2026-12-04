@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.Loop
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Icon
@@ -153,6 +154,7 @@ fun Modifier.liquidGlass(
 fun TopHeaderBar(
     title: String,
     subtitle: String? = null,
+    onOpenSearch: (() -> Unit)? = null,
     onOpenStats: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
@@ -185,6 +187,13 @@ fun TopHeaderBar(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (onOpenSearch != null) {
+                HeaderCircleButton(
+                    icon = Icons.Rounded.Search,
+                    contentDescription = stringResource(R.string.cd_search),
+                    onClick = onOpenSearch
+                )
+            }
             HeaderCircleButton(
                 icon = Icons.Rounded.BarChart,
                 contentDescription = stringResource(R.string.cd_stats),

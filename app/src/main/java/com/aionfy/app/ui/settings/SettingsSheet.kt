@@ -37,6 +37,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -59,13 +61,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aionfy.app.R
 import com.aionfy.app.data.AionfyRepository
+import com.aionfy.app.data.AutoBackupManager
+import com.aionfy.app.data.AutoBackupPolicy
 import com.aionfy.app.data.BackupManager
+import com.aionfy.app.data.FocusAlertMode
 import com.aionfy.app.data.UserPreferences
 import com.aionfy.app.ui.components.obsidianCard
 import com.aionfy.app.ui.habits.HabitReminderScheduler
 import com.aionfy.app.ui.tasks.TaskReminderScheduler
 import com.aionfy.app.ui.theme.AionfyColors
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -76,6 +84,7 @@ import kotlinx.coroutines.withContext
 fun SettingsSheet(
     repository: AionfyRepository,
     userPreferences: UserPreferences,
+    autoBackupManager: AutoBackupManager,
     taskReminderScheduler: TaskReminderScheduler,
     habitReminderScheduler: HabitReminderScheduler,
     onShowMessage: (String) -> Unit,
@@ -85,6 +94,12 @@ fun SettingsSheet(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val savedName by userPreferences.userName.collectAsState()
+    val focusAlertMode by userPreferences.focusAlertMode.collectAsState()
+    val autoStartBreak by userPreferences.autoStartBreak.collectAsState()
+    val autoStartNextPomodoro by userPreferences.autoStartNextPomodoro.collectAsState()
+    val autoBackupTreeUri by userPreferences.autoBackupTreeUri.collectAsState()
+    val autoBackupEnabled by userPreferences.autoBackupEnabled.collectAsState()
+    val lastBackupMillis by userPreferences.lastBackupMillis.collectAsState()
     var nameInput by remember(savedName) { mutableStateOf(savedName) }
     val localeManager = remember { context.getSystemService(LocaleManager::class.java) }
     val alarmManager = remember { context.getSystemService(AlarmManager::class.java) }
@@ -114,6 +129,7 @@ fun SettingsSheet(
     val msgExported = stringResource(R.string.msg_backup_exported)
     val msgImported = stringResource(R.string.msg_backup_imported)
     val msgBackupError = stringResource(R.string.msg_backup_error)
+    val msgAutoBackupReady = stringResource(R.string.msg_auto_backup_ready)
 
     val notifPermLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -137,7 +153,29 @@ fun SettingsSheet(
                         } ?: error("Null output stream")
                     }.isSuccess
                 }
+                if (ok) {
+                    userPreferences.setLastBackupMillis(System.currentTimeMillis())
+                }
                 onShowMessage(if (ok) msgExported else msgBackupError)
+            }
+        }
+    }
+
+    val treeLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+            }
+            userPreferences.setAutoBackupFolder(uri.toString())
+            userPreferences.setAutoBackupEnabled(true)
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) { autoBackupManager.runBackupNow() }
+                onShowMessage(if (ok) msgAutoBackupReady else msgBackupError)
             }
         }
     }
@@ -290,6 +328,70 @@ fun SettingsSheet(
                 }
             }
 
+            // Focus & Pomodoro section
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .obsidianCard(shape = RoundedCornerShape(18.dp))
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_focus_section),
+                    color = AionfyColors.SilverSecondary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = stringResource(R.string.settings_focus_alert_mode),
+                    color = AionfyColors.SilverPrimary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(
+                        FocusAlertMode.SOUND_AND_VIBRATE to stringResource(R.string.settings_focus_alert_sound),
+                        FocusAlertMode.VIBRATE_ONLY to stringResource(R.string.settings_focus_alert_vibrate),
+                        FocusAlertMode.SILENT to stringResource(R.string.settings_focus_alert_silent)
+                    ).forEach { (mode, label) ->
+                        val selected = focusAlertMode == mode
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(40.dp)
+                                .obsidianCard(
+                                    shape = RoundedCornerShape(14.dp),
+                                    active = selected,
+                                    elevated = selected
+                                )
+                                .clickable { userPreferences.setFocusAlertMode(mode) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = label,
+                                color = if (selected) AionfyColors.SilverPrimary else AionfyColors.SilverSecondary,
+                                fontSize = 11.5.sp,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+                SettingsToggleRow(
+                    label = stringResource(R.string.settings_focus_auto_break),
+                    checked = autoStartBreak,
+                    onCheckedChange = userPreferences::setAutoStartBreak
+                )
+                SettingsToggleRow(
+                    label = stringResource(R.string.settings_focus_auto_pomodoro),
+                    checked = autoStartNextPomodoro,
+                    onCheckedChange = userPreferences::setAutoStartNextPomodoro
+                )
+            }
+
             // Local Backup section
             Column(
                 modifier = Modifier
@@ -365,6 +467,65 @@ fun SettingsSheet(
                             fontWeight = FontWeight.Medium
                         )
                     }
+                }
+
+                SettingsToggleRow(
+                    label = stringResource(R.string.settings_auto_backup_toggle),
+                    checked = autoBackupEnabled && !autoBackupTreeUri.isNullOrBlank(),
+                    onCheckedChange = { wantEnable ->
+                        if (wantEnable && autoBackupTreeUri.isNullOrBlank()) {
+                            treeLauncher.launch(null)
+                        } else {
+                            userPreferences.setAutoBackupEnabled(wantEnable)
+                        }
+                    }
+                )
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(38.dp)
+                        .obsidianCard(shape = RoundedCornerShape(12.dp), elevated = true)
+                        .clickable { treeLauncher.launch(null) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (autoBackupTreeUri.isNullOrBlank()) R.string.settings_auto_backup_folder
+                            else R.string.settings_auto_backup_folder_set
+                        ),
+                        color = AionfyColors.SilverPrimary,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+
+                val nowMillis = remember { System.currentTimeMillis() }
+                val backupOverdue = AutoBackupPolicy.isBackupReminderDue(lastBackupMillis, nowMillis)
+                val lastBackupLabel = remember(lastBackupMillis) {
+                    if (lastBackupMillis <= 0L) {
+                        null
+                    } else {
+                        Instant.ofEpochMilli(lastBackupMillis)
+                            .atZone(ZoneId.systemDefault())
+                            .format(DateTimeFormatter.ofPattern("d MMM • HH:mm", Locale.getDefault()))
+                    }
+                }
+                Text(
+                    text = if (lastBackupLabel != null) {
+                        stringResource(R.string.settings_last_backup_fmt, lastBackupLabel)
+                    } else {
+                        stringResource(R.string.settings_last_backup_never)
+                    },
+                    color = if (backupOverdue) AionfyColors.PriorityMedium else AionfyColors.SilverSecondary,
+                    fontSize = 11.5.sp
+                )
+                if (backupOverdue) {
+                    Text(
+                        text = stringResource(R.string.settings_backup_overdue_hint),
+                        color = AionfyColors.PriorityMedium,
+                        fontSize = 11.5.sp
+                    )
                 }
             }
 
@@ -489,5 +650,39 @@ fun SettingsSheet(
 
             Spacer(modifier = Modifier.height(10.dp))
         }
+    }
+}
+
+@Composable
+private fun SettingsToggleRow(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            color = AionfyColors.SilverPrimary,
+            fontSize = 13.sp,
+            modifier = Modifier.weight(1f).padding(end = 12.dp)
+        )
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = AionfyColors.AmoledBlack,
+                checkedTrackColor = AionfyColors.SilverPrimary,
+                uncheckedThumbColor = AionfyColors.SilverSecondary,
+                uncheckedTrackColor = AionfyColors.ObsidianCard,
+                uncheckedBorderColor = AionfyColors.ObsidianBorder
+            )
+        )
     }
 }

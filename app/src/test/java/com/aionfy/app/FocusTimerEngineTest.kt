@@ -109,4 +109,51 @@ class FocusTimerEngineTest {
         assertEquals(65, saved.first().netFocusSeconds)
         assertTrue(saved.first().isCompleted)
     }
+
+    @Test
+    fun `autoStartBreak transitions directly from Pomodoro completion into Break`() = runTest {
+        val saved = mutableListOf<FocusSessionEntity>()
+        val scope = TestScope(testScheduler)
+        val engine = FocusTimerEngine(
+            scope = scope,
+            onPersistSession = { saved.add(it) },
+            timeProvider = { 3_000L },
+            autoRunTicker = false,
+            autoStartBreakProvider = { true },
+            autoStartNextPomodoroProvider = { false }
+        )
+
+        engine.selectPreset(focusMinutes = 1, breakMinutes = 5)
+        engine.startOrResume()
+        repeat(60) { engine.tickOneSecond() }
+        scope.advanceUntilIdle()
+
+        assertEquals(1, saved.size)
+        assertTrue(saved.first().isCompleted)
+        assertEquals(FocusPhase.BREAK_RUNNING, engine.state.value.phase)
+        assertEquals(5 * 60, engine.state.value.remainingSeconds)
+    }
+
+    @Test
+    fun `autoStartNextPomodoro transitions directly from Break completion into Pomodoro`() = runTest {
+        val scope = TestScope(testScheduler)
+        val engine = FocusTimerEngine(
+            scope = scope,
+            onPersistSession = {},
+            timeProvider = { 4_000L },
+            autoRunTicker = false,
+            autoStartBreakProvider = { true },
+            autoStartNextPomodoroProvider = { true }
+        )
+
+        engine.selectPreset(focusMinutes = 2, breakMinutes = 1)
+        engine.startOrResume()
+        repeat(120) { engine.tickOneSecond() }
+        assertEquals(FocusPhase.BREAK_RUNNING, engine.state.value.phase)
+
+        repeat(60) { engine.tickOneSecond() }
+        assertEquals(FocusPhase.RUNNING, engine.state.value.phase)
+        assertEquals(FocusMode.POMODORO, engine.state.value.mode)
+        assertEquals(2 * 60, engine.state.value.remainingSeconds)
+    }
 }

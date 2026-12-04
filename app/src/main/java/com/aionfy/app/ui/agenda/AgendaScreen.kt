@@ -66,6 +66,7 @@ fun AgendaScreen(
     viewModel: AgendaViewModel,
     hazeState: HazeState,
     onEditTask: (TaskEntity) -> Unit,
+    onOpenSearch: () -> Unit = {},
     onOpenStats: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
@@ -89,6 +90,7 @@ fun AgendaScreen(
         TopHeaderBar(
             title = monthTitle,
             subtitle = "${selectedDate.year}",
+            onOpenSearch = onOpenSearch,
             onOpenStats = onOpenStats,
             onOpenSettings = onOpenSettings
         )

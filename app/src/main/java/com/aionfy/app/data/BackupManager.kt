@@ -5,6 +5,7 @@ import com.aionfy.app.data.local.FocusSessionEntity
 import com.aionfy.app.data.local.HabitEntity
 import com.aionfy.app.data.local.HabitFrequencyType
 import com.aionfy.app.data.local.HabitLogEntity
+import com.aionfy.app.data.local.SubtaskEntity
 import com.aionfy.app.data.local.TaskEntity
 import com.aionfy.app.data.local.TaskPriority
 import com.aionfy.app.data.local.TaskRecurrenceRule
@@ -12,9 +13,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 data class BackupSnapshot(
-    val version: Int = 1,
+    val version: Int = 2,
     val exportedAtMillis: Long = System.currentTimeMillis(),
     val tasks: List<TaskEntity>,
+    val subtasks: List<SubtaskEntity> = emptyList(),
     val focusSessions: List<FocusSessionEntity>,
     val habits: List<HabitEntity>,
     val habitLogs: List<HabitLogEntity>
@@ -31,6 +33,7 @@ object BackupManager {
                     put(JSONObject().apply {
                         put("id", t.id)
                         put("title", t.title)
+                        put("notes", t.notes)
                         put("priority", t.priority.level)
                         put("dueDateEpochDay", t.dueDateEpochDay ?: JSONObject.NULL)
                         put("dueTimeMinutes", t.dueTimeMinutes ?: JSONObject.NULL)
@@ -38,6 +41,17 @@ object BackupManager {
                         put("isCompleted", t.isCompleted)
                         put("completedAtMillis", t.completedAtMillis ?: JSONObject.NULL)
                         put("createdAtMillis", t.createdAtMillis)
+                    })
+                }
+            })
+            put("subtasks", JSONArray().apply {
+                snapshot.subtasks.forEach { st ->
+                    put(JSONObject().apply {
+                        put("id", st.id)
+                        put("taskId", st.taskId)
+                        put("title", st.title)
+                        put("isCompleted", st.isCompleted)
+                        put("position", st.position)
                     })
                 }
             })
@@ -97,6 +111,7 @@ object BackupManager {
                     TaskEntity(
                         id = o.getLong("id"),
                         title = o.getString("title"),
+                        notes = o.optString("notes", ""),
                         priority = TaskPriority.fromLevel(o.optInt("priority", 0)),
                         dueDateEpochDay = o.optNullableLong("dueDateEpochDay"),
                         dueTimeMinutes = o.optNullableInt("dueTimeMinutes"),
@@ -106,6 +121,22 @@ object BackupManager {
                         isCompleted = o.optBoolean("isCompleted", false),
                         completedAtMillis = o.optNullableLong("completedAtMillis"),
                         createdAtMillis = o.optLong("createdAtMillis", System.currentTimeMillis())
+                    )
+                )
+            }
+        }
+
+        val subtasksArr = root.optJSONArray("subtasks") ?: JSONArray()
+        val subtasks = buildList(subtasksArr.length()) {
+            for (i in 0 until subtasksArr.length()) {
+                val o = subtasksArr.getJSONObject(i)
+                add(
+                    SubtaskEntity(
+                        id = o.getLong("id"),
+                        taskId = o.getLong("taskId"),
+                        title = o.getString("title"),
+                        isCompleted = o.optBoolean("isCompleted", false),
+                        position = o.optInt("position", i)
                     )
                 )
             }
@@ -169,6 +200,7 @@ object BackupManager {
             version = version,
             exportedAtMillis = exportedAt,
             tasks = tasks,
+            subtasks = subtasks,
             focusSessions = sessions,
             habits = habits,
             habitLogs = logs
