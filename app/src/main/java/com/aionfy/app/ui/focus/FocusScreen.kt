@@ -46,11 +46,8 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -80,6 +77,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aionfy.app.R
 import com.aionfy.app.data.local.FocusMode
 import com.aionfy.app.data.local.TaskEntity
+import com.aionfy.app.ui.components.FastBottomSheet
 import com.aionfy.app.ui.components.LiquidGlassSegmentedControl
 import com.aionfy.app.ui.components.TopHeaderBar
 import com.aionfy.app.ui.components.obsidianCard
@@ -544,7 +542,6 @@ private fun FocusStatColumn(label: String, value: String) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FocusTaskPickerSheet(
     tasks: List<TaskEntity>,
@@ -552,18 +549,11 @@ private fun FocusTaskPickerSheet(
     onSelect: (TaskEntity?) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Color(0xFF0C0C0E),
-        contentColor = AionfyColors.SilverPrimary,
-        dragHandle = null
-    ) {
+    FastBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 20.dp)
+                .padding(horizontal = 20.dp, vertical = 14.dp)
         ) {
             Text(
                 text = stringResource(R.string.focus_link_task_placeholder),

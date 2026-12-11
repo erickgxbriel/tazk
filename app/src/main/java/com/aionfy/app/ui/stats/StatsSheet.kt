@@ -16,10 +16,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -30,13 +28,10 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -61,6 +56,7 @@ import com.aionfy.app.data.local.FocusSessionEntity
 import com.aionfy.app.data.local.HabitFrequencyType
 import com.aionfy.app.data.local.TaskEntity
 import com.aionfy.app.domain.HabitStreakCalculator
+import com.aionfy.app.ui.components.FastBottomSheet
 import com.aionfy.app.ui.components.LiquidGlassSegmentedControl
 import com.aionfy.app.ui.components.obsidianCard
 import com.aionfy.app.ui.theme.AionfyColors
@@ -86,13 +82,11 @@ private data class DailyFocusBar(
     val isToday: Boolean
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatsSheet(
     repository: AionfyRepository,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     val locale = Locale.getDefault()
     val today = remember { LocalDate.now() }
@@ -201,20 +195,12 @@ fun StatsSheet(
         ((last7Actual * 100f) / last7Expected).toInt().coerceIn(0, 100)
     } else 0
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Color(0xFF0A0A0C),
-        contentColor = AionfyColors.SilverPrimary,
-        dragHandle = null,
-        modifier = Modifier.statusBarsPadding()
-    ) {
+    FastBottomSheet(onDismissRequest = onDismiss) { dismiss ->
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 18.dp),
+                .padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
@@ -235,7 +221,7 @@ fun StatsSheet(
                         fontSize = 12.sp
                     )
                 }
-                IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = dismiss, modifier = Modifier.size(32.dp)) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = null,

@@ -2,7 +2,6 @@ package com.aionfy.app.ui.tasks
 
 import android.Manifest
 import android.content.pm.PackageManager
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -10,21 +9,14 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,9 +26,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -70,23 +59,21 @@ import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -106,10 +93,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.roundToInt
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aionfy.app.R
@@ -121,6 +106,7 @@ import com.aionfy.app.domain.EisenhowerClassifier
 import com.aionfy.app.domain.EisenhowerQuadrant
 import com.aionfy.app.domain.ParsedTaskInput
 import com.aionfy.app.domain.TaskNaturalLanguageParser
+import com.aionfy.app.ui.components.FastBottomSheet
 import com.aionfy.app.ui.components.LiquidGlassSegmentedControl
 import com.aionfy.app.ui.components.TopHeaderBar
 import com.aionfy.app.ui.components.obsidianCard
@@ -160,15 +146,6 @@ fun TasksScreen(
         stringResource(R.string.greeting_hello_fmt, userName)
     } else {
         stringResource(R.string.app_name)
-    }
-
-    var cachedEditingTask by remember { mutableStateOf<TaskEntity?>(null) }
-    var cachedSubtasks by remember { mutableStateOf<List<SubtaskEntity>>(emptyList()) }
-    var cachedDefaultDue by remember { mutableStateOf<Long?>(null) }
-    if (state.isSheetOpen) {
-        cachedEditingTask = state.editingTask
-        cachedSubtasks = state.editingTask?.let { state.subtasksByTaskId[it.id].orEmpty() }.orEmpty()
-        cachedDefaultDue = state.defaultDueEpochDayForNew
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -412,19 +389,21 @@ fun TasksScreen(
             }
         }
 
-        TaskEditorBottomSheet(
-            visible = state.isSheetOpen,
-            editingTask = cachedEditingTask,
-            existingSubtasks = cachedSubtasks,
-            defaultDueEpochDay = cachedDefaultDue,
-            onDismiss = viewModel::dismissSheet,
-            onSave = viewModel::saveTask,
-            onDelete = { task -> viewModel.deleteTask(task) },
-            onFocusTask = { task ->
-                viewModel.dismissSheet()
-                onFocusTask(task.id)
-            }
-        )
+        if (state.isSheetOpen) {
+            val editingTask = state.editingTask
+            TaskEditorBottomSheet(
+                editingTask = editingTask,
+                existingSubtasks = editingTask?.let { state.subtasksByTaskId[it.id].orEmpty() }.orEmpty(),
+                defaultDueEpochDay = state.defaultDueEpochDayForNew,
+                onDismiss = viewModel::dismissSheet,
+                onSave = viewModel::saveTask,
+                onDelete = { task -> viewModel.deleteTask(task) },
+                onFocusTask = { task ->
+                    viewModel.dismissSheet()
+                    onFocusTask(task.id)
+                }
+            )
+        }
     }
 }
 
@@ -818,7 +797,6 @@ private fun TasksEmptyState(title: String, subtitle: String) {
 
 @Composable
 private fun TaskEditorBottomSheet(
-    visible: Boolean,
     editingTask: TaskEntity?,
     existingSubtasks: List<SubtaskEntity>,
     defaultDueEpochDay: Long?,
@@ -833,36 +811,35 @@ private fun TaskEditorBottomSheet(
     val todayLabel = stringResource(R.string.date_today)
     val tomorrowLabel = stringResource(R.string.date_tomorrow)
 
-    var title by remember(visible, editingTask) { mutableStateOf(editingTask?.title ?: "") }
-    var notes by remember(visible, editingTask) { mutableStateOf(editingTask?.notes ?: "") }
-    var priority by remember(visible, editingTask) {
+    var title by remember(editingTask) { mutableStateOf(editingTask?.title ?: "") }
+    var notes by remember(editingTask) { mutableStateOf(editingTask?.notes ?: "") }
+    var priority by remember(editingTask) {
         mutableStateOf(editingTask?.priority ?: TaskPriority.NONE)
     }
-    var dueEpochDay by remember(visible, editingTask, defaultDueEpochDay) {
+    var dueEpochDay by remember(editingTask, defaultDueEpochDay) {
         mutableStateOf(editingTask?.dueDateEpochDay ?: if (editingTask == null) defaultDueEpochDay else null)
     }
-    var dueTimeMinutes by remember(visible, editingTask) { mutableStateOf(editingTask?.dueTimeMinutes) }
-    var recurrenceRule by remember(visible, editingTask) {
+    var dueTimeMinutes by remember(editingTask) { mutableStateOf(editingTask?.dueTimeMinutes) }
+    var recurrenceRule by remember(editingTask) {
         mutableStateOf(editingTask?.recurrenceRule ?: TaskRecurrenceRule.NONE)
     }
-    var isAlarm by remember(visible, editingTask) {
+    var isAlarm by remember(editingTask) {
         mutableStateOf(editingTask?.isAlarm ?: false)
     }
-    val initialTags = remember(visible, editingTask) { editingTask?.tagList().orEmpty() }
-    val tagList = remember(visible, editingTask) {
+    val initialTags = remember(editingTask) { editingTask?.tagList().orEmpty() }
+    val tagList = remember(editingTask) {
         mutableStateListOf<String>().apply { addAll(initialTags) }
     }
-    val initialSubtasks = remember(visible, editingTask, existingSubtasks) {
+    val initialSubtasks = remember(editingTask, existingSubtasks) {
         existingSubtasks.map { SubtaskDraft(title = it.title, isCompleted = it.isCompleted) }
     }
-    val subtaskDrafts = remember(visible, editingTask, existingSubtasks) {
+    val subtaskDrafts = remember(editingTask, existingSubtasks) {
         mutableStateListOf<SubtaskDraft>().apply { addAll(initialSubtasks) }
     }
-    var newSubtaskTitle by remember(visible, editingTask) { mutableStateOf("") }
-    var showDatePicker by remember(visible, editingTask) { mutableStateOf(false) }
-    var showPriorityBar by remember(visible, editingTask) { mutableStateOf(false) }
-    var handled by remember(visible, editingTask) { mutableStateOf(false) }
-    var dragOffsetY by remember(visible, editingTask) { mutableFloatStateOf(0f) }
+    var newSubtaskTitle by remember(editingTask) { mutableStateOf("") }
+    var showDatePicker by remember(editingTask) { mutableStateOf(false) }
+    var showPriorityBar by remember(editingTask) { mutableStateOf(false) }
+    var handled by remember(editingTask) { mutableStateOf(false) }
 
     val parsedNlp = remember(title, editingTask) {
         if (editingTask == null) TaskNaturalLanguageParser.parse(title)
@@ -927,82 +904,21 @@ private fun TaskEditorBottomSheet(
         }
     }
 
-    BackHandler(enabled = visible) {
-        handleDismiss()
-    }
-
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(visible, editingTask) {
-        if (visible && editingTask == null) {
-            focusRequester.requestFocus()
-        }
-    }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        AnimatedVisibility(
-            visible = visible,
-            enter = fadeIn(animationSpec = tween(120)),
-            exit = fadeOut(animationSpec = tween(110))
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.62f))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = ::handleDismiss
-                    )
-            )
+    FastBottomSheet(onDismissRequest = ::handleDismiss) {
+        LaunchedEffect(editingTask) {
+            if (editingTask == null) {
+                withFrameNanos {}
+                runCatching { focusRequester.requestFocus() }
+            }
         }
-
-        AnimatedVisibility(
-            visible = visible,
-            enter = slideInVertically(
-                initialOffsetY = { it },
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = Spring.StiffnessMedium
-                )
-            ) + fadeIn(animationSpec = tween(90)),
-            exit = slideOutVertically(
-                targetOffsetY = { it },
-                animationSpec = tween(130)
-            ) + fadeOut(animationSpec = tween(100)),
-            modifier = Modifier.align(Alignment.BottomCenter)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp, vertical = 12.dp)
         ) {
-            val sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .offset { IntOffset(0, dragOffsetY.roundToInt().coerceAtLeast(0)) }
-                    .draggable(
-                        orientation = Orientation.Vertical,
-                        state = rememberDraggableState { delta ->
-                            dragOffsetY = (dragOffsetY + delta).coerceAtLeast(0f)
-                        },
-                        onDragStopped = { velocity ->
-                            if (dragOffsetY > 140f || velocity > 900f) {
-                                handleDismiss()
-                            } else {
-                                dragOffsetY = 0f
-                            }
-                        }
-                    )
-                    .statusBarsPadding()
-                    .imePadding()
-                    .clip(sheetShape)
-                    .background(Color(0xFF101013))
-                    .border(0.8.dp, Color(0x26FFFFFF), sheetShape)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {}
-                    )
-                    .navigationBarsPadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 18.dp, vertical = 16.dp)
-            ) {
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
@@ -1389,7 +1305,6 @@ private fun TaskEditorBottomSheet(
                         modifier = Modifier.size(20.dp)
                     )
                 }
-            }
             }
         }
     }

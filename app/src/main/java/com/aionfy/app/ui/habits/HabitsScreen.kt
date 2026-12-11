@@ -29,10 +29,12 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
@@ -46,7 +48,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
@@ -54,7 +55,6 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -63,6 +63,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -87,6 +88,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aionfy.app.R
 import com.aionfy.app.data.local.HabitEntity
 import com.aionfy.app.data.local.HabitFrequencyType
+import com.aionfy.app.ui.components.FastBottomSheet
 import com.aionfy.app.ui.components.TopHeaderBar
 import com.aionfy.app.ui.components.obsidianCard
 import com.aionfy.app.ui.theme.AionfyColors
@@ -462,7 +464,6 @@ private fun HabitEditorBottomSheet(
     onSave: (String, HabitFrequencyType, Int, Int, Int?, Int?) -> Unit,
     onDelete: (HabitEntity) -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
     val locale = Locale.getDefault()
     val weekInitials = remember(locale) {
@@ -499,21 +500,19 @@ private fun HabitEditorBottomSheet(
     }
 
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) {
-        if (editingHabit == null) focusRequester.requestFocus()
-    }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Color(0xFF0C0C0E),
-        contentColor = AionfyColors.SilverPrimary,
-        dragHandle = null
-    ) {
+    FastBottomSheet(onDismissRequest = onDismiss) { dismiss ->
+        LaunchedEffect(editingHabit) {
+            if (editingHabit == null) {
+                withFrameNanos {}
+                runCatching { focusRequester.requestFocus() }
+            }
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 20.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 14.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -528,7 +527,7 @@ private fun HabitEditorBottomSheet(
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium
                 )
-                IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = dismiss, modifier = Modifier.size(32.dp)) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = null,

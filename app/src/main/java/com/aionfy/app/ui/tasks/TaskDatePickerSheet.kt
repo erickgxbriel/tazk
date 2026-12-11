@@ -33,11 +33,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -58,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.aionfy.app.R
 import com.aionfy.app.data.local.TaskRecurrenceRule
+import com.aionfy.app.ui.components.FastBottomSheet
 import com.aionfy.app.ui.components.obsidianCard
 import com.aionfy.app.ui.theme.AionfyColors
 import java.time.DayOfWeek
@@ -76,7 +75,6 @@ fun TaskDatePickerSheet(
     onConfirm: (Long?, Int?, TaskRecurrenceRule) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
     val locale = Locale.getDefault()
     val today = remember { LocalDate.now() }
@@ -110,18 +108,12 @@ fun TaskDatePickerSheet(
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Color(0xFF0E0E11),
-        contentColor = AionfyColors.SilverPrimary,
-        dragHandle = null
-    ) {
+    FastBottomSheet(onDismissRequest = onDismiss) { dismiss ->
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .padding(horizontal = 20.dp, vertical = 14.dp)
         ) {
             // TickTick-style header: X | Data | Check
             Row(
@@ -129,7 +121,7 @@ fun TaskDatePickerSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onDismiss, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = dismiss, modifier = Modifier.size(36.dp)) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = null,

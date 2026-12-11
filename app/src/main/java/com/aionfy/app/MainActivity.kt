@@ -93,10 +93,12 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             AionfyTheme {
-                TazkRootScreen(
-                    launchCommandState = launchCommand,
-                    onConsumeLaunchCommand = { launchCommand.value = null }
-                )
+                com.aionfy.app.ui.components.FastSheetHost {
+                    TazkRootScreen(
+                        launchCommandState = launchCommand,
+                        onConsumeLaunchCommand = { launchCommand.value = null }
+                    )
+                }
             }
         }
     }
