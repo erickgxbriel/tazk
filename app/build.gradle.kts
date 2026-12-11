@@ -22,8 +22,8 @@ android {
         applicationId = "com.tazk.app"
         minSdk = 33
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.4.2-beta"
+        versionCode = 8
+        versionName = "0.4.3-beta"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
