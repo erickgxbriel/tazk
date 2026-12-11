@@ -18,7 +18,7 @@ Built with **Kotlin + Jetpack Compose** on pure **AMOLED black (`#000000`)** wit
 ---
 
 <p align="center">
-  <img src="docs/screenshots/showcase-hero.png" width="100%" alt="Tazk Overview" />
+  <img src="docs/screenshots/showcase-v04-hero.png" width="100%" alt="Tazk Overview" />
 </p>
 
 ## Screenshots
@@ -31,10 +31,10 @@ Built with **Kotlin + Jetpack Compose** on pure **AMOLED black (`#000000`)** wit
     <th width="25%" align="center">Habits</th>
   </tr>
   <tr>
-    <td width="25%" align="center"><img src="docs/screenshots/showcase-tasks.png" width="100%" alt="Tasks & Subtasks" /></td>
-    <td width="25%" align="center"><img src="docs/screenshots/showcase-calendar.png" width="100%" alt="Unified Calendar" /></td>
-    <td width="25%" align="center"><img src="docs/screenshots/showcase-focus.png" width="100%" alt="Pomodoro Focus" /></td>
-    <td width="25%" align="center"><img src="docs/screenshots/showcase-habits.png" width="100%" alt="Habits & Streaks" /></td>
+    <td width="25%" align="center"><img src="docs/screenshots/showcase-v04-tasks.png" width="100%" alt="Tasks & Matrix" /></td>
+    <td width="25%" align="center"><img src="docs/screenshots/showcase-v04-calendar.png" width="100%" alt="Unified Calendar" /></td>
+    <td width="25%" align="center"><img src="docs/screenshots/showcase-v04-focus.png" width="100%" alt="Pomodoro Focus" /></td>
+    <td width="25%" align="center"><img src="docs/screenshots/showcase-v04-habits.png" width="100%" alt="Habits & Streaks" /></td>
   </tr>
 </table>
 
@@ -48,16 +48,19 @@ Built with **Kotlin + Jetpack Compose** on pure **AMOLED black (`#000000`)** wit
 - **No Internet Permission:** The app does not even declare `android.permission.INTERNET` in `AndroidManifest.xml` — your data physically cannot leave your device.
 - **No Account or Paywall:** Open the app and start immediately. Every feature is free and local-first (SQLite/Room).
 - **Local & Automatic SAF Backup:** Export and restore portable JSON backups anytime, or enable daily automatic backups to any local folder via Storage Access Framework (with a 30-day reminder).
-- **Lightweight & Fast:** R8-optimized **2.6 MB** APK with instant cold-start on Android 13+.
+- **Lightweight & Fast:** R8-optimized **2.7 MB** APK with instant cold-start on Android 13+.
 
 ---
 
 ## Features
 
-- **Tasks (Inbox & Today):**
-  - 1-tap quick capture with full monthly calendar picker, time reminders, priority levels, and automatic recurrence (*Daily, Weekdays, Weekly, Monthly*).
-  - Inline **Subtasks** checklist (full-row clickable), optional **Notes**, and automatic saving when dismissing the task sheet.
-  - Swipe gestures to complete or postpone to tomorrow, plus a collapsible **Completed** section.
+- **Tasks (Inbox, Today & Eisenhower Matrix):**
+  - 1-tap quick capture with an offline natural-language parser (dates, times, priorities, and `#tags`), full monthly calendar picker, and automatic recurrence (*Daily, Weekdays, Weekly, Monthly*).
+  - Custom lists and `#tag` filter bar, plus a **2×2 Eisenhower Matrix** view to triage urgent and important work.
+  - Inline **Subtasks** checklist (full-row clickable), optional **Notes**, automatic saving when dismissing the task sheet, swipe gestures, and a collapsible **Completed** section.
+- **Smart Reminders & Full-Screen Task Alarms:**
+  - Direct quick actions on task reminder notifications (**Complete**, **Snooze 1h**, **Tomorrow**).
+  - Optional full-screen lock-screen **Alarm mode** (`USE_FULL_SCREEN_INTENT`) for critical tasks with **Complete** and **Snooze 10 min**.
 - **Unified Calendar:**
   - 7-day interactive week strip with a chronological vertical timeline combining scheduled tasks and habit reminders, plus an *All day* section.
 - **Focus Mode:**
@@ -75,7 +78,7 @@ Built with **Kotlin + Jetpack Compose** on pure **AMOLED black (`#000000`)** wit
   - **Tazk • Habits:** Today's habits with direct check-in and live streak counter.
   - **Tazk • Focus:** Live Pomodoro phase/timer widget with Play / Pause / Resume controls.
 - **Statistics:**
-  - Period filter (*Day / Week / Month / All*), focus efficiency (*net vs paused*), focus history with manual session logging, and task focus ranking.
+  - Redesigned compact layout with period filter (*Day / Week / Month / All*), focus efficiency (*net vs paused*), improved focus history with manual session logging, and task focus ranking.
 - **Multilingual:**
   - Instant in-app switching between **Português (BR)**, **English**, and **Español** (Android 13+ `LocaleManager`).
 
@@ -88,7 +91,7 @@ Built with **Kotlin + Jetpack Compose** on pure **AMOLED black (`#000000`)** wit
 
 ### Option 2: Direct APK
 1. Go to the [**latest GitHub Release**](https://github.com/erickgxbriel/tazk/releases).
-2. Download the latest `Tazk-v*.apk` (~2.6 MB).
+2. Download the latest `Tazk-v*.apk` (~2.7 MB).
 3. Open the APK on your Android 13+ device and allow installation from your browser/file manager.
 
 ---

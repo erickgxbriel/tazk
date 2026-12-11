@@ -31,6 +31,8 @@ data class TaskEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
     val notes: String = "",
+    val tags: String = "",
+    val isAlarm: Boolean = false,
     val priority: TaskPriority = TaskPriority.NONE,
     val dueDateEpochDay: Long? = null,
     val dueTimeMinutes: Int? = null,
@@ -38,7 +40,10 @@ data class TaskEntity(
     val isCompleted: Boolean = false,
     val completedAtMillis: Long? = null,
     val createdAtMillis: Long = System.currentTimeMillis()
-)
+) {
+    fun tagList(): List<String> =
+        tags.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+}
 
 @Entity(
     tableName = "subtasks",

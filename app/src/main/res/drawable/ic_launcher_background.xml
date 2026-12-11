@@ -1,60 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Full-bleed smoked Liquid Glass surface -->
-    <path android:pathData="M0,0 L108,0 L108,108 L0,108 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:endX="54"
-                android:endY="108"
-                android:startX="54"
-                android:startY="0"
-                android:type="linear">
-                <item android:color="#FF202026" android:offset="0.0" />
-                <item android:color="#FF0C0C0F" android:offset="0.6" />
-                <item android:color="#FF050507" android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Diagonal top-left specular glass sheen -->
-    <path android:pathData="M0,0 L108,0 L108,108 L0,108 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:endX="88"
-                android:endY="88"
-                android:startX="0"
-                android:startY="0"
-                android:type="linear">
-                <item android:color="#26FFFFFF" android:offset="0.0" />
-                <item android:color="#08FFFFFF" android:offset="0.45" />
-                <item android:color="#00FFFFFF" android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Soft curved upper glass highlight -->
+    <!-- Pure AMOLED Black adaptive icon background -->
     <path
-        android:fillColor="#14FFFFFF"
-        android:pathData="M0,0 L108,0 L108,42 Q54,56 0,42 Z" />
-
-    <!-- Subtle bottom-right bounce glow -->
-    <path android:pathData="M0,64 L108,64 L108,108 L0,108 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:endX="108"
-                android:endY="108"
-                android:startX="30"
-                android:startY="72"
-                android:type="linear">
-                <item android:color="#00FFFFFF" android:offset="0.0" />
-                <item android:color="#14FFFFFF" android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
+        android:fillColor="#FF000000"
+        android:pathData="M0,0 L108,0 L108,108 L0,108 Z" />
 </vector>

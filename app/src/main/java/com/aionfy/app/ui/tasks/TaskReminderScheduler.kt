@@ -56,6 +56,33 @@ class TaskReminderScheduler(private val context: Context) {
         }
     }
 
+    fun scheduleSnooze(task: TaskEntity, delayMinutes: Int) {
+        if (task.isCompleted) return
+        val triggerAtMillis = System.currentTimeMillis() + delayMinutes * 60_000L
+        val pendingIntent = buildPendingIntent(task.id, task.title)
+
+        if (alarmManager.canScheduleExactAlarms()) {
+            val showIntent = PendingIntent.getActivity(
+                context,
+                (10_000 + task.id).toInt(),
+                Intent(context, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            alarmManager.setAlarmClock(
+                AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent),
+                pendingIntent
+            )
+        } else {
+            alarmManager.setAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                triggerAtMillis,
+                pendingIntent
+            )
+        }
+    }
+
     fun cancel(taskId: Long) {
         val intent = Intent(context, TaskReminderReceiver::class.java).apply {
             action = TaskReminderReceiver.ACTION_TASK_REMINDER

@@ -40,6 +40,15 @@
             android:theme="@style/Theme.Aionfy"
             android:turnScreenOn="true" />
 
+        <activity
+            android:name=".ui.tasks.TaskAlarmActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:showWhenLocked="true"
+            android:theme="@style/Theme.Aionfy"
+            android:turnScreenOn="true" />
+
         <service
             android:name=".ui.focus.FocusForegroundService"
             android:exported="false"
@@ -73,6 +82,9 @@
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="com.tazk.app.tasks.ACTION_COMPLETE" />
+                <action android:name="com.tazk.app.tasks.ACTION_SNOOZE_1H" />
+                <action android:name="com.tazk.app.tasks.ACTION_POSTPONE_TOMORROW" />
             </intent-filter>
         </receiver>
 

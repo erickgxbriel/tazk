@@ -37,9 +37,11 @@ object GlobalSearchFilter {
 
         val taskTitlesById = tasks.associate { it.id to it.title }
 
+        val tagNeedle = needle.removePrefix("#")
         val matchedTasks = tasks.filter { task ->
             normalize(task.title).contains(needle) ||
                 normalize(task.notes).contains(needle) ||
+                (tagNeedle.isNotEmpty() && normalize(task.tags).contains(tagNeedle)) ||
                 subtasksByTaskId[task.id].orEmpty().any { st ->
                     normalize(st.title).contains(needle)
                 }

@@ -19,7 +19,8 @@ import kotlinx.coroutines.launch
 
 enum class TaskFilter {
     INBOX,
-    TODAY
+    TODAY,
+    MATRIX
 }
 
 data class SubtaskDraft(
@@ -29,9 +30,12 @@ data class SubtaskDraft(
 
 data class TasksUiState(
     val selectedFilter: TaskFilter = TaskFilter.INBOX,
+    val selectedTag: String? = null,
+    val availableTags: List<String> = emptyList(),
     val inboxTasks: List<TaskEntity> = emptyList(),
     val overdueTasks: List<TaskEntity> = emptyList(),
     val todayTasks: List<TaskEntity> = emptyList(),
+    val allActiveTasks: List<TaskEntity> = emptyList(),
     val completedTasks: List<TaskEntity> = emptyList(),
     val subtasksByTaskId: Map<Long, List<SubtaskEntity>> = emptyMap(),
     val isSheetOpen: Boolean = false,
@@ -45,29 +49,45 @@ class TasksViewModel(
 ) : ViewModel() {
 
     private val selectedFilter = MutableStateFlow(TaskFilter.INBOX)
+    private val selectedTag = MutableStateFlow<String?>(null)
     private val sheetState = MutableStateFlow<Pair<Boolean, TaskEntity?>>(false to null)
     private val customDefaultDueEpochDay = MutableStateFlow<Long?>(null)
     private val todayEpochDay: Long
         get() = LocalDate.now().toEpochDay()
 
     val uiState: StateFlow<TasksUiState> = combine(
-        selectedFilter,
+        combine(selectedFilter, selectedTag) { filter, tag -> filter to tag },
         repository.observeInboxTasks(),
         repository.observeTodayAndOverdueTasks(todayEpochDay),
-        combine(repository.observeCompletedTasks(), repository.observeAllSubtasks()) { completed, allSubtasks ->
-            completed to allSubtasks
+        combine(
+            repository.observeAllActiveTasks(),
+            repository.observeCompletedTasks(),
+            repository.observeAllSubtasks()
+        ) { allActive, completed, allSubtasks ->
+            Triple(allActive, completed, allSubtasks)
         },
         combine(sheetState, customDefaultDueEpochDay) { sheet, customDue -> sheet to customDue }
-    ) { filter, inbox, todayAndOverdue, (completed, allSubtasks), (sheet, customDue) ->
+    ) { (filter, activeTag), inbox, todayAndOverdue, (allActive, completed, allSubtasks), (sheet, customDue) ->
         val (isOpen, editing) = sheet
         val today = todayEpochDay
-        val overdue = todayAndOverdue.filter { (it.dueDateEpochDay ?: today) < today }
-        val todayOnly = todayAndOverdue.filter { it.dueDateEpochDay == today }
+        val availableTags = allActive.flatMap { it.tagList() }.distinct().sorted()
+        val effectiveTag = activeTag?.takeIf { it in availableTags }
+        fun List<TaskEntity>.filterByTag(): List<TaskEntity> =
+            if (effectiveTag == null) this else filter { effectiveTag in it.tagList() }
+
+        val filteredInbox = inbox.filterByTag()
+        val filteredTodayAndOverdue = todayAndOverdue.filterByTag()
+        val overdue = filteredTodayAndOverdue.filter { (it.dueDateEpochDay ?: today) < today }
+        val todayOnly = filteredTodayAndOverdue.filter { it.dueDateEpochDay == today }
+
         TasksUiState(
             selectedFilter = filter,
-            inboxTasks = inbox,
+            selectedTag = effectiveTag,
+            availableTags = availableTags,
+            inboxTasks = filteredInbox,
             overdueTasks = overdue,
             todayTasks = todayOnly,
+            allActiveTasks = allActive.filterByTag(),
             completedTasks = completed,
             subtasksByTaskId = allSubtasks.groupBy { it.taskId },
             isSheetOpen = isOpen,
@@ -82,6 +102,10 @@ class TasksViewModel(
 
     fun selectFilter(filter: TaskFilter) {
         selectedFilter.value = filter
+    }
+
+    fun selectTag(tag: String?) {
+        selectedTag.value = if (tag == null || selectedTag.value == tag) null else tag
     }
 
     fun openQuickAdd(defaultDueEpochDay: Long? = null) {
@@ -106,16 +130,26 @@ class TasksViewModel(
         dueDateEpochDay: Long?,
         dueTimeMinutes: Int?,
         recurrenceRule: TaskRecurrenceRule,
-        subtaskDrafts: List<SubtaskDraft> = emptyList()
+        subtaskDrafts: List<SubtaskDraft> = emptyList(),
+        tags: List<String> = emptyList(),
+        isAlarm: Boolean = false
     ) {
         val trimmed = title.trim()
         if (trimmed.isEmpty()) return
         val cleanedNotes = notes.trim()
+        val normalizedTags = tags
+            .map { it.trim().removePrefix("#").lowercase() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .joinToString(",")
+        val effectiveAlarm = isAlarm && dueDateEpochDay != null && dueTimeMinutes != null
         val existing = sheetState.value.second
         viewModelScope.launch {
             val entity = existing?.copy(
                 title = trimmed,
                 notes = cleanedNotes,
+                tags = normalizedTags,
+                isAlarm = effectiveAlarm,
                 priority = priority,
                 dueDateEpochDay = dueDateEpochDay,
                 dueTimeMinutes = dueTimeMinutes,
@@ -123,6 +157,8 @@ class TasksViewModel(
             ) ?: TaskEntity(
                 title = trimmed,
                 notes = cleanedNotes,
+                tags = normalizedTags,
+                isAlarm = effectiveAlarm,
                 priority = priority,
                 dueDateEpochDay = dueDateEpochDay,
                 dueTimeMinutes = dueTimeMinutes,
@@ -160,6 +196,8 @@ class TasksViewModel(
                     val nextTask = TaskEntity(
                         title = task.title,
                         notes = task.notes,
+                        tags = task.tags,
+                        isAlarm = task.isAlarm,
                         priority = task.priority,
                         dueDateEpochDay = nextDay,
                         dueTimeMinutes = task.dueTimeMinutes,

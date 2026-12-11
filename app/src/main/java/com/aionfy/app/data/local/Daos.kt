@@ -132,6 +132,9 @@ interface FocusSessionDao {
     @Query("SELECT * FROM focus_sessions ORDER BY id ASC")
     suspend fun getAllSessionsOnce(): List<FocusSessionEntity>
 
+    @Query("DELETE FROM focus_sessions WHERE id = :sessionId")
+    suspend fun deleteById(sessionId: Long)
+
     @Query("DELETE FROM focus_sessions")
     suspend fun deleteAll()
 }

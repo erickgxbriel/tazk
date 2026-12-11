@@ -5,9 +5,12 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -66,7 +69,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -90,6 +95,9 @@ import dev.chrisbanes.haze.hazeSource
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlinx.coroutines.launch
 
 @Composable
 fun HabitsScreen(
@@ -182,11 +190,34 @@ private fun HabitCard(
     onToggleDay: (HabitDayStatus) -> Unit
 ) {
     val habit = model.habit
-    val checkScale by animateFloatAsState(
-        targetValue = if (model.isCompletedToday) 1.06f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-        label = "habitCheckScale"
-    )
+    var wasCompleted by remember(habit.id) { mutableStateOf(model.isCompletedToday) }
+    val burstProgress = remember(habit.id) { Animatable(1f) }
+    val checkBounce = remember(habit.id) { Animatable(1f) }
+
+    LaunchedEffect(model.isCompletedToday) {
+        if (model.isCompletedToday && !wasCompleted) {
+            launch {
+                burstProgress.snapTo(0f)
+                burstProgress.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing)
+                )
+            }
+            launch {
+                checkBounce.snapTo(0.76f)
+                checkBounce.animateTo(1.16f, animationSpec = tween(130))
+                checkBounce.animateTo(
+                    targetValue = 1f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessMedium
+                    )
+                )
+            }
+        }
+        wasCompleted = model.isCompletedToday
+    }
+
     val checkBg by animateColorAsState(
         targetValue = if (model.isCompletedToday) {
             AionfyColors.SilverPrimary
@@ -224,6 +255,7 @@ private fun HabitCard(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(
+                    modifier = Modifier.height(22.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -262,36 +294,63 @@ private fun HabitCard(
                 }
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(6.dp))
 
             Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .scale(checkScale)
-                    .clip(CircleShape)
-                    .background(checkBg)
-                    .border(
-                        width = 1.dp,
-                        color = if (model.isCompletedToday) {
-                            AionfyColors.SilverPrimary
-                        } else {
-                            AionfyColors.ObsidianBorderActive
-                        },
-                        shape = CircleShape
-                    )
-                    .clickable(onClick = onToggleToday),
+                modifier = Modifier.size(54.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Check,
-                    contentDescription = null,
-                    tint = if (model.isCompletedToday) {
-                        AionfyColors.AmoledBlack
-                    } else {
-                        AionfyColors.SilverSecondary
-                    },
-                    modifier = Modifier.size(20.dp)
-                )
+                val burst = burstProgress.value
+                if (burst in 0.01f..0.99f) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val rayAlpha = (1f - burst) * 0.9f
+                        val startR = 16.dp.toPx() + 6.dp.toPx() * burst
+                        val endR = 20.dp.toPx() + 8.dp.toPx() * burst
+                        for (i in 0 until 8) {
+                            val angleRad = Math.toRadians(i * 45.0)
+                            val cosA = cos(angleRad).toFloat()
+                            val sinA = sin(angleRad).toFloat()
+                            val rayColor = if (i % 2 == 0) AionfyColors.SuccessGreen else AionfyColors.SilverPrimary
+                            drawLine(
+                                color = rayColor.copy(alpha = rayAlpha),
+                                start = Offset(center.x + startR * cosA, center.y + startR * sinA),
+                                end = Offset(center.x + endR * cosA, center.y + endR * sinA),
+                                strokeWidth = 2.dp.toPx(),
+                                cap = StrokeCap.Round
+                            )
+                        }
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .scale(checkBounce.value)
+                        .clip(CircleShape)
+                        .background(checkBg)
+                        .border(
+                            width = 1.dp,
+                            color = if (model.isCompletedToday) {
+                                AionfyColors.SilverPrimary
+                            } else {
+                                AionfyColors.ObsidianBorderActive
+                            },
+                            shape = CircleShape
+                        )
+                        .clickable(onClick = onToggleToday),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = null,
+                        tint = if (model.isCompletedToday) {
+                            AionfyColors.AmoledBlack
+                        } else {
+                            AionfyColors.SilverSecondary
+                        },
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
 

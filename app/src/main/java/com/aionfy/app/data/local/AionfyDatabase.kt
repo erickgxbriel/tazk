@@ -16,7 +16,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         HabitEntity::class,
         HabitLogEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 @TypeConverters(AionfyConverters::class)
@@ -56,13 +56,20 @@ abstract class AionfyDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tasks ADD COLUMN tags TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE tasks ADD COLUMN isAlarm INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun build(context: Context): AionfyDatabase =
             Room.databaseBuilder(
                 context.applicationContext,
                 AionfyDatabase::class.java,
                 "aionfy.db"
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
     }
 }

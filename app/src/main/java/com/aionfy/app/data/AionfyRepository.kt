@@ -87,6 +87,9 @@ class AionfyRepository(
     suspend fun saveFocusSession(session: FocusSessionEntity): Long =
         focusSessionDao.insert(session)
 
+    suspend fun deleteFocusSession(sessionId: Long) =
+        focusSessionDao.deleteById(sessionId)
+
     fun observeFocusSecondsSince(sinceMillis: Long): Flow<Int> =
         focusSessionDao.observeFocusSecondsSince(sinceMillis)
 

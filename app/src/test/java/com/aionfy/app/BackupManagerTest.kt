@@ -20,13 +20,15 @@ class BackupManagerTest {
     @Test
     fun `json export and import preserves all entities and nullable fields`() {
         val original = BackupSnapshot(
-            version = 2,
+            version = 3,
             exportedAtMillis = 123456789L,
             tasks = listOf(
                 TaskEntity(
                     id = 1L,
                     title = "Estudar Kotlin",
                     notes = "Focar em Coroutines e Flow",
+                    tags = "estudos,kotlin",
+                    isAlarm = true,
                     priority = TaskPriority.HIGH,
                     dueDateEpochDay = 20790L,
                     dueTimeMinutes = 540,
@@ -129,6 +131,8 @@ class BackupManagerTest {
         assertEquals(1, restored.version)
         assertEquals(1, restored.tasks.size)
         assertEquals("", restored.tasks[0].notes)
+        assertEquals("", restored.tasks[0].tags)
+        assertEquals(false, restored.tasks[0].isAlarm)
         assertEquals(emptyList<SubtaskEntity>(), restored.subtasks)
     }
 }

@@ -209,4 +209,22 @@
     <string name="widget_habits_empty">No habits scheduled for today</string>
     <string name="widget_focus_title">Tazk • Focus</string>
     <string name="widget_focus_desc">Start or pause your Pomodoro right from your home screen.</string>
+    <string name="stats_tab_overview">Overview</string>
+    <string name="stats_tab_history">History</string>
+    <string name="stats_chart_7d_title">Focus — last 7 days</string>
+    <string name="stats_day_yesterday">Yesterday</string>
+    <string name="stats_sessions_count_fmt">%1$d sessions</string>
+    <string name="filter_matrix">Matrix</string>
+    <string name="matrix_q1_title">Do first</string>
+    <string name="matrix_q2_title">Schedule</string>
+    <string name="matrix_q3_title">Quick</string>
+    <string name="matrix_q4_title">Later</string>
+    <string name="matrix_empty_quadrant">Empty</string>
+    <string name="tasks_all_tags">All</string>
+    <string name="task_notif_snooze_1h">Snooze 1h</string>
+    <string name="task_alarm_channel_name">Task alarm</string>
+    <string name="task_alarm_channel_desc">Full-screen alerts for critical tasks</string>
+    <string name="task_alarm_subtitle">Critical reminder</string>
+    <string name="task_alarm_snooze_10m">Snooze 10 min</string>
+    <string name="cd_task_alarm">Alarm mode</string>
 </resources>

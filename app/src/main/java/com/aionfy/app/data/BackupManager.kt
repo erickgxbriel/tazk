@@ -13,7 +13,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 data class BackupSnapshot(
-    val version: Int = 2,
+    val version: Int = 3,
     val exportedAtMillis: Long = System.currentTimeMillis(),
     val tasks: List<TaskEntity>,
     val subtasks: List<SubtaskEntity> = emptyList(),
@@ -34,6 +34,8 @@ object BackupManager {
                         put("id", t.id)
                         put("title", t.title)
                         put("notes", t.notes)
+                        put("tags", t.tags)
+                        put("isAlarm", t.isAlarm)
                         put("priority", t.priority.level)
                         put("dueDateEpochDay", t.dueDateEpochDay ?: JSONObject.NULL)
                         put("dueTimeMinutes", t.dueTimeMinutes ?: JSONObject.NULL)
@@ -112,6 +114,8 @@ object BackupManager {
                         id = o.getLong("id"),
                         title = o.getString("title"),
                         notes = o.optString("notes", ""),
+                        tags = o.optString("tags", ""),
+                        isAlarm = o.optBoolean("isAlarm", false),
                         priority = TaskPriority.fromLevel(o.optInt("priority", 0)),
                         dueDateEpochDay = o.optNullableLong("dueDateEpochDay"),
                         dueTimeMinutes = o.optNullableInt("dueTimeMinutes"),

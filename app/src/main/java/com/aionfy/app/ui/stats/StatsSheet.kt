@@ -1,11 +1,16 @@
 package com.aionfy.app.ui.stats
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -15,6 +20,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -42,8 +49,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,12 +68,23 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
 import kotlinx.coroutines.launch
+
+private enum class StatsSubTab {
+    OVERVIEW, HISTORY
+}
 
 private enum class StatsPeriod {
     DAY, WEEK, MONTH, ALL
 }
+
+private data class DailyFocusBar(
+    val dayLetter: String,
+    val minutes: Int,
+    val isToday: Boolean
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,6 +104,7 @@ fun StatsSheet(
     val startOf7DaysMillis = remember(today) { today.minusDays(6).atStartOfDay(zone).toInstant().toEpochMilli() }
     val startOf30DaysMillis = remember(today) { today.minusDays(29).atStartOfDay(zone).toInstant().toEpochMilli() }
 
+    var selectedTab by remember { mutableStateOf(StatsSubTab.OVERVIEW) }
     var selectedPeriod by remember { mutableStateOf(StatsPeriod.WEEK) }
     var showManualFocusDialog by remember { mutableStateOf(false) }
 
@@ -117,6 +134,23 @@ fun StatsSheet(
         }.sumOf { it.netFocusSeconds }
     }
     val focusDeltaMins = (todayFocusSecs - yesterdayFocusSecs) / 60
+
+    val sevenDayBars = remember(sessions, today, zone, locale) {
+        val allCompleted = sessions.filter { it.isCompleted && it.startedAtMillis >= startOf7DaysMillis }
+        val minutesByDate = allCompleted.groupBy {
+            Instant.ofEpochMilli(it.startedAtMillis).atZone(zone).toLocalDate()
+        }.mapValues { (_, list) -> list.sumOf { it.netFocusSeconds } / 60 }
+
+        (6L downTo 0L).map { offset ->
+            val date = today.minusDays(offset)
+            val letter = date.dayOfWeek.getDisplayName(TextStyle.NARROW, locale).uppercase(locale)
+            DailyFocusBar(
+                dayLetter = letter,
+                minutes = minutesByDate[date] ?: 0,
+                isToday = offset == 0L
+            )
+        }
+    }
 
     val totalTasks = tasks.size
     val completedTasksAll = tasks.count { it.isCompleted }
@@ -180,8 +214,8 @@ fun StatsSheet(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -198,7 +232,7 @@ fun StatsSheet(
                     Text(
                         text = stringResource(R.string.stats_subtitle),
                         color = AionfyColors.SilverSecondary,
-                        fontSize = 12.5.sp
+                        fontSize = 12.sp
                     )
                 }
                 IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
@@ -210,7 +244,16 @@ fun StatsSheet(
                 }
             }
 
-            // Period Switcher: Dia | Semana | Mês | Tudo
+            LiquidGlassSegmentedControl(
+                options = listOf(
+                    stringResource(R.string.stats_tab_overview),
+                    stringResource(R.string.stats_tab_history)
+                ),
+                selectedIndex = selectedTab.ordinal,
+                onSelect = { idx -> selectedTab = StatsSubTab.entries[idx] },
+                hazeState = null
+            )
+
             LiquidGlassSegmentedControl(
                 options = listOf(
                     stringResource(R.string.stats_period_day),
@@ -223,195 +266,50 @@ fun StatsSheet(
                 hazeState = null
             )
 
-            // Focus Card with vs-yesterday delta
-            val deltaBadge = if (selectedPeriod == StatsPeriod.DAY) {
-                val sign = if (focusDeltaMins >= 0) "+" else ""
-                val arrow = if (focusDeltaMins >= 0) "↑" else "↓"
-                stringResource(R.string.stats_vs_yesterday_fmt, "$sign${focusDeltaMins}m $arrow")
-            } else null
-
-            StatRingCard(
-                sectionTitle = stringResource(R.string.stats_focus_section),
-                badgeText = deltaBadge,
-                ringPercent = efficiency,
-                ringLabel = stringResource(R.string.stats_net_efficiency),
-                ringColor = AionfyColors.PriorityLow,
-                metrics = listOf(
-                    stringResource(R.string.stats_focus_total) to formatDuration(totalNetSecs),
-                    stringResource(R.string.stats_paused_total) to formatDuration(totalPausedSecs),
-                    stringResource(R.string.focus_stats_sessions) to "${completedSessions.size}",
-                    stringResource(R.string.stats_avg_session) to "${avgSessionMins}m"
-                )
-            )
-
-            // Focus Records + Manual Focus Log button (TickTick Print 3)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .obsidianCard(shape = RoundedCornerShape(20.dp))
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.stats_focus_history),
-                        color = AionfyColors.SilverSecondary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.6.sp
+            AnimatedContent(
+                targetState = selectedTab,
+                transitionSpec = {
+                    fadeIn(tween(150)) togetherWith fadeOut(tween(110))
+                },
+                label = "statsSubTab"
+            ) { tab ->
+                when (tab) {
+                    StatsSubTab.OVERVIEW -> OverviewTabContent(
+                        selectedPeriod = selectedPeriod,
+                        totalNetSecs = totalNetSecs,
+                        totalPausedSecs = totalPausedSecs,
+                        efficiency = efficiency,
+                        sessionsCount = completedSessions.size,
+                        avgSessionMins = avgSessionMins,
+                        focusDeltaMins = focusDeltaMins,
+                        sevenDayBars = sevenDayBars,
+                        rankingItems = rankingItems,
+                        completedToday = completedToday,
+                        completedInPeriod = completedInPeriod,
+                        completedTasksAll = completedTasksAll,
+                        pendingTasks = pendingTasks,
+                        completionRate = completionRate,
+                        consistency7d = consistency7d,
+                        bestStreak = bestStreak,
+                        totalHabitCheckins = habitLogs.size
                     )
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .obsidianCard(shape = CircleShape, elevated = true)
-                            .clickable { showManualFocusDialog = true },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = stringResource(R.string.stats_log_manual_focus),
-                            tint = AionfyColors.SilverPrimary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
 
-                if (completedSessions.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.stats_no_records),
-                        color = AionfyColors.SilverMuted,
-                        fontSize = 13.sp
-                    )
-                } else {
-                    val dateFormatter = remember(locale) {
-                        DateTimeFormatter.ofPattern("d MMM", locale)
-                    }
-                    val timeFormatter = remember(locale) {
-                        DateTimeFormatter.ofPattern("HH:mm", locale)
-                    }
-                    completedSessions.take(6).forEach { session ->
-                        val startDt = Instant.ofEpochMilli(session.startedAtMillis).atZone(zone)
-                        val endDt = Instant.ofEpochMilli(session.endedAtMillis).atZone(zone)
-                        val taskName = session.taskId?.let { taskTitleById[it] } ?: unlinkedLabel
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = taskName,
-                                    color = AionfyColors.SilverPrimary,
-                                    fontSize = 13.5.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = "${startDt.format(dateFormatter)} • ${startDt.format(timeFormatter)} - ${endDt.format(timeFormatter)}",
-                                    color = AionfyColors.SilverSecondary,
-                                    fontSize = 11.5.sp
-                                )
-                            }
-                            Text(
-                                text = formatDuration(session.netFocusSeconds),
-                                color = AionfyColors.SilverPrimary,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                    StatsSubTab.HISTORY -> HistoryTabContent(
+                        completedSessions = completedSessions,
+                        taskTitleById = taskTitleById,
+                        unlinkedLabel = unlinkedLabel,
+                        today = today,
+                        zone = zone,
+                        locale = locale,
+                        onAddManualClick = { showManualFocusDialog = true },
+                        onDeleteSession = { sessionId ->
+                            scope.launch { repository.deleteFocusSession(sessionId) }
                         }
-                    }
+                    )
                 }
             }
 
-            // Focus Ranking Card
-            if (rankingItems.isNotEmpty()) {
-                val maxSecs = rankingItems.first().value.coerceAtLeast(1)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .obsidianCard(shape = RoundedCornerShape(20.dp))
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.stats_focus_ranking),
-                        color = AionfyColors.SilverSecondary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.6.sp
-                    )
-                    rankingItems.forEach { (title, secs) ->
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = title,
-                                    color = AionfyColors.SilverPrimary,
-                                    fontSize = 13.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Text(
-                                    text = formatDuration(secs),
-                                    color = AionfyColors.SilverSecondary,
-                                    fontSize = 12.5.sp
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(5.dp)
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(AionfyColors.ObsidianElevated)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth(fraction = (secs.toFloat() / maxSecs.toFloat()).coerceIn(0.06f, 1f))
-                                        .fillMaxHeight()
-                                        .clip(RoundedCornerShape(3.dp))
-                                        .background(AionfyColors.SilverPrimary)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Tasks Card
-            StatRingCard(
-                sectionTitle = stringResource(R.string.stats_tasks_section),
-                ringPercent = completionRate,
-                ringLabel = stringResource(R.string.stats_completion_rate),
-                ringColor = AionfyColors.SilverPrimary,
-                metrics = listOf(
-                    stringResource(R.string.stats_completed_today) to "$completedToday",
-                    stringResource(R.string.stats_completed_week) to "$completedInPeriod",
-                    stringResource(R.string.stats_completed_total) to "$completedTasksAll",
-                    stringResource(R.string.stats_pending_total) to "$pendingTasks"
-                )
-            )
-
-            // Habits Card
-            StatRingCard(
-                sectionTitle = stringResource(R.string.stats_habits_section),
-                ringPercent = consistency7d,
-                ringLabel = stringResource(R.string.stats_consistency_7d),
-                ringColor = AionfyColors.SuccessGreen,
-                metrics = listOf(
-                    stringResource(R.string.stats_best_streak) to "$bestStreak",
-                    stringResource(R.string.stats_total_checkins) to "${habitLogs.size}"
-                )
-            )
-
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 
@@ -438,6 +336,562 @@ fun StatsSheet(
                 }
             },
             onDismiss = { showManualFocusDialog = false }
+        )
+    }
+}
+
+@Composable
+private fun OverviewTabContent(
+    selectedPeriod: StatsPeriod,
+    totalNetSecs: Int,
+    totalPausedSecs: Int,
+    efficiency: Int,
+    sessionsCount: Int,
+    avgSessionMins: Int,
+    focusDeltaMins: Int,
+    sevenDayBars: List<DailyFocusBar>,
+    rankingItems: List<Map.Entry<String, Int>>,
+    completedToday: Int,
+    completedInPeriod: Int,
+    completedTasksAll: Int,
+    pendingTasks: Int,
+    completionRate: Int,
+    consistency7d: Int,
+    bestStreak: Int,
+    totalHabitCheckins: Int
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Compact 3-KPI top strip
+        val focusSub = if (selectedPeriod == StatsPeriod.DAY) {
+            val sign = if (focusDeltaMins >= 0) "+" else ""
+            val arrow = if (focusDeltaMins >= 0) "↑" else "↓"
+            stringResource(R.string.stats_vs_yesterday_fmt, "$sign${focusDeltaMins}m $arrow")
+        } else {
+            stringResource(R.string.stats_sessions_count_fmt, sessionsCount)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            CompactKpiCard(
+                label = stringResource(R.string.stats_focus_total),
+                value = formatDuration(totalNetSecs),
+                sublabel = focusSub,
+                accentColor = AionfyColors.PriorityLow,
+                modifier = Modifier.weight(1f)
+            )
+            CompactKpiCard(
+                label = stringResource(R.string.stats_tasks_section),
+                value = "$completedInPeriod",
+                sublabel = "$completionRate% • $pendingTasks pend.",
+                accentColor = AionfyColors.SilverPrimary,
+                modifier = Modifier.weight(1f)
+            )
+            CompactKpiCard(
+                label = stringResource(R.string.stats_habits_section),
+                value = "$consistency7d%",
+                sublabel = "${bestStreak}d streak",
+                accentColor = AionfyColors.SuccessGreen,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        // 7-day minimal bar chart
+        Focus7DayBarChartCard(bars = sevenDayBars)
+
+        // Focus efficiency + top tasks card
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .obsidianCard(shape = RoundedCornerShape(18.dp))
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.stats_focus_section),
+                    color = AionfyColors.SilverSecondary,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.6.sp
+                )
+                Text(
+                    text = "${stringResource(R.string.stats_net_efficiency)}: $efficiency%",
+                    color = AionfyColors.PriorityLow,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                MiniMetric(stringResource(R.string.focus_stats_sessions), "$sessionsCount")
+                MiniMetric(stringResource(R.string.stats_avg_session), "${avgSessionMins}m")
+                MiniMetric(stringResource(R.string.stats_paused_total), formatDuration(totalPausedSecs))
+            }
+
+            if (rankingItems.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = stringResource(R.string.stats_focus_ranking),
+                    color = AionfyColors.SilverSecondary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                val maxSecs = rankingItems.first().value.coerceAtLeast(1)
+                rankingItems.forEach { (title, secs) ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = title,
+                                color = AionfyColors.SilverPrimary,
+                                fontSize = 12.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = formatDuration(secs),
+                                color = AionfyColors.SilverSecondary,
+                                fontSize = 12.sp
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(AionfyColors.ObsidianElevated)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(fraction = (secs.toFloat() / maxSecs.toFloat()).coerceIn(0.06f, 1f))
+                                    .fillMaxHeight()
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(AionfyColors.SilverPrimary)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Side-by-side compact Tasks & Habits breakdowns
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .obsidianCard(shape = RoundedCornerShape(18.dp))
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.stats_tasks_section),
+                    color = AionfyColors.SilverSecondary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.6.sp
+                )
+                BreakdownLine(stringResource(R.string.stats_completed_today), "$completedToday")
+                BreakdownLine(stringResource(R.string.stats_completed_total), "$completedTasksAll")
+                BreakdownLine(stringResource(R.string.stats_pending_total), "$pendingTasks")
+            }
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .obsidianCard(shape = RoundedCornerShape(18.dp))
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.stats_habits_section),
+                    color = AionfyColors.SilverSecondary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.6.sp
+                )
+                BreakdownLine(stringResource(R.string.stats_consistency_7d), "$consistency7d%")
+                BreakdownLine(stringResource(R.string.stats_best_streak), "${bestStreak}d")
+                BreakdownLine(stringResource(R.string.stats_total_checkins), "$totalHabitCheckins")
+            }
+        }
+    }
+}
+
+@Composable
+private fun Focus7DayBarChartCard(bars: List<DailyFocusBar>) {
+    val maxMins = bars.maxOfOrNull { it.minutes }?.coerceAtLeast(1) ?: 1
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .obsidianCard(shape = RoundedCornerShape(18.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.stats_chart_7d_title),
+                color = AionfyColors.SilverSecondary,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.5.sp
+            )
+            val totalWeekMins = bars.sumOf { it.minutes }
+            Text(
+                text = formatDuration(totalWeekMins * 60),
+                color = AionfyColors.SilverPrimary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(86.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom
+        ) {
+            bars.forEach { bar ->
+                val ratio = if (bar.minutes == 0) 0.08f else (bar.minutes.toFloat() / maxMins.toFloat()).coerceIn(0.14f, 1f)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Bottom
+                ) {
+                    if (bar.minutes > 0) {
+                        Text(
+                            text = "${bar.minutes}m",
+                            color = if (bar.isToday) AionfyColors.SilverPrimary else AionfyColors.SilverSecondary,
+                            fontSize = 9.5.sp,
+                            maxLines = 1
+                        )
+                        Spacer(modifier = Modifier.height(3.dp))
+                    }
+                    Box(
+                        modifier = Modifier
+                            .width(16.dp)
+                            .height(50.dp),
+                        contentAlignment = Alignment.BottomCenter
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .fillMaxHeight(fraction = ratio)
+                                .clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
+                                .background(
+                                    when {
+                                        bar.minutes == 0 -> AionfyColors.ObsidianElevated
+                                        bar.isToday -> AionfyColors.PriorityLow
+                                        else -> AionfyColors.SilverPrimary.copy(alpha = 0.72f)
+                                    }
+                                )
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(5.dp))
+                    Text(
+                        text = bar.dayLetter,
+                        color = if (bar.isToday) AionfyColors.SilverPrimary else AionfyColors.SilverSecondary,
+                        fontSize = 10.5.sp,
+                        fontWeight = if (bar.isToday) FontWeight.SemiBold else FontWeight.Normal
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryTabContent(
+    completedSessions: List<FocusSessionEntity>,
+    taskTitleById: Map<Long, String>,
+    unlinkedLabel: String,
+    today: LocalDate,
+    zone: ZoneId,
+    locale: Locale,
+    onAddManualClick: () -> Unit,
+    onDeleteSession: (Long) -> Unit
+) {
+    val todayLabel = stringResource(R.string.date_today)
+    val yesterdayLabel = stringResource(R.string.stats_day_yesterday)
+    val dayHeaderFormatter = remember(locale) { DateTimeFormatter.ofPattern("EEE, d MMM", locale) }
+    val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("HH:mm", locale) }
+
+    val groupedByDate = remember(completedSessions, zone) {
+        completedSessions
+            .sortedByDescending { it.startedAtMillis }
+            .groupBy { Instant.ofEpochMilli(it.startedAtMillis).atZone(zone).toLocalDate() }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .obsidianCard(shape = RoundedCornerShape(16.dp))
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.stats_sessions_count_fmt, completedSessions.size),
+                color = AionfyColors.SilverSecondary,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Medium
+            )
+            Row(
+                modifier = Modifier
+                    .obsidianCard(shape = RoundedCornerShape(12.dp), active = true, elevated = true)
+                    .clickable(onClick = onAddManualClick)
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = null,
+                    tint = AionfyColors.SilverPrimary,
+                    modifier = Modifier.size(15.dp)
+                )
+                Text(
+                    text = stringResource(R.string.stats_log_manual_focus),
+                    color = AionfyColors.SilverPrimary,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+
+        if (groupedByDate.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .obsidianCard(shape = RoundedCornerShape(18.dp))
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = stringResource(R.string.stats_no_records),
+                    color = AionfyColors.SilverMuted,
+                    fontSize = 13.sp
+                )
+            }
+        } else {
+            groupedByDate.forEach { (date, daySessions) ->
+                val dayTitle = when (date) {
+                    today -> todayLabel
+                    today.minusDays(1) -> yesterdayLabel
+                    else -> date.format(dayHeaderFormatter).replaceFirstChar { it.uppercase(locale) }
+                }
+                val dayNetTotal = daySessions.sumOf { it.netFocusSeconds }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .obsidianCard(shape = RoundedCornerShape(18.dp))
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = dayTitle,
+                            color = AionfyColors.SilverPrimary,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = formatDuration(dayNetTotal),
+                            color = AionfyColors.PriorityLow,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
+                    daySessions.forEachIndexed { idx, session ->
+                        val startDt = Instant.ofEpochMilli(session.startedAtMillis).atZone(zone)
+                        val endDt = Instant.ofEpochMilli(session.endedAtMillis).atZone(zone)
+                        val taskName = session.taskId?.let { taskTitleById[it] } ?: unlinkedLabel
+                        val modeLabel = stringResource(
+                            if (session.mode == FocusMode.POMODORO) R.string.focus_mode_pomodoro
+                            else R.string.focus_mode_stopwatch
+                        )
+                        val isLast = idx == daySessions.lastIndex
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(IntrinsicSize.Min),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .width(16.dp)
+                                    .fillMaxHeight(),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .size(7.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (session.mode == FocusMode.POMODORO) AionfyColors.PriorityLow
+                                            else AionfyColors.SilverPrimary
+                                        )
+                                )
+                                if (!isLast) {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(1.dp)
+                                            .weight(1f)
+                                            .background(AionfyColors.ObsidianBorder)
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.width(8.dp))
+
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(bottom = if (isLast) 0.dp else 6.dp)
+                            ) {
+                                Text(
+                                    text = taskName,
+                                    color = AionfyColors.SilverPrimary,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "${startDt.format(timeFormatter)} – ${endDt.format(timeFormatter)} • $modeLabel",
+                                    color = AionfyColors.SilverSecondary,
+                                    fontSize = 11.5.sp
+                                )
+                            }
+
+                            Text(
+                                text = formatDuration(session.netFocusSeconds),
+                                color = AionfyColors.SilverPrimary,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+
+                            IconButton(
+                                onClick = { onDeleteSession(session.id) },
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DeleteOutline,
+                                    contentDescription = stringResource(R.string.action_delete),
+                                    tint = AionfyColors.SilverSecondary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactKpiCard(
+    label: String,
+    value: String,
+    sublabel: String,
+    accentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .obsidianCard(shape = RoundedCornerShape(16.dp))
+            .padding(horizontal = 12.dp, vertical = 11.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = label,
+            color = AionfyColors.SilverSecondary,
+            fontSize = 10.5.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = value,
+            color = accentColor,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
+        Text(
+            text = sublabel,
+            color = AionfyColors.SilverSecondary,
+            fontSize = 10.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun MiniMetric(label: String, value: String) {
+    Column {
+        Text(
+            text = value,
+            color = AionfyColors.SilverPrimary,
+            fontSize = 14.5.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        Text(
+            text = label,
+            color = AionfyColors.SilverSecondary,
+            fontSize = 10.5.sp
+        )
+    }
+}
+
+@Composable
+private fun BreakdownLine(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            color = AionfyColors.SilverSecondary,
+            fontSize = 11.5.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = value,
+            color = AionfyColors.SilverPrimary,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.SemiBold
         )
     }
 }
@@ -543,113 +997,6 @@ private fun ManualFocusLogDialog(
             }
         }
     )
-}
-
-@Composable
-private fun StatRingCard(
-    sectionTitle: String,
-    badgeText: String? = null,
-    ringPercent: Int,
-    ringLabel: String,
-    ringColor: Color,
-    metrics: List<Pair<String, String>>
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .obsidianCard(shape = RoundedCornerShape(20.dp))
-            .padding(16.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = sectionTitle,
-                color = AionfyColors.SilverSecondary,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.6.sp
-            )
-            if (badgeText != null) {
-                Text(
-                    text = badgeText,
-                    color = AionfyColors.SuccessGreen,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(12.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(18.dp)
-        ) {
-            Box(
-                modifier = Modifier.size(86.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Canvas(modifier = Modifier.size(86.dp)) {
-                    val stroke = 6.dp.toPx()
-                    drawArc(
-                        color = AionfyColors.ObsidianBorder,
-                        startAngle = 0f,
-                        sweepAngle = 360f,
-                        useCenter = false,
-                        style = Stroke(width = stroke)
-                    )
-                    drawArc(
-                        color = ringColor,
-                        startAngle = -90f,
-                        sweepAngle = (ringPercent.coerceIn(0, 100) / 100f) * 360f,
-                        useCenter = false,
-                        style = Stroke(width = stroke, cap = StrokeCap.Round)
-                    )
-                }
-                Text(
-                    text = "$ringPercent%",
-                    color = AionfyColors.SilverPrimary,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = ringLabel,
-                    color = AionfyColors.SilverSecondary,
-                    fontSize = 11.5.sp
-                )
-                metrics.chunked(2).forEach { pair ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        pair.forEach { (label, value) ->
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = value,
-                                    color = AionfyColors.SilverPrimary,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Text(
-                                    text = label,
-                                    color = AionfyColors.SilverSecondary,
-                                    fontSize = 11.sp
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
 
 private fun formatDuration(totalSeconds: Int): String {

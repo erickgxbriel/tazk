@@ -4,11 +4,24 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -193,42 +207,67 @@ fun FocusScreen(
 
         Spacer(modifier = Modifier.height(22.dp))
 
-        if (timer.mode == FocusMode.POMODORO && timer.phase == FocusPhase.IDLE) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                listOf(15 to 3, 25 to 5, 50 to 10).forEach { (focusMin, breakMin) ->
-                    val selected = timer.focusDurationMinutes == focusMin
-                    Box(
-                        modifier = Modifier
-                            .obsidianCard(
-                                shape = RoundedCornerShape(16.dp),
-                                active = selected,
-                                elevated = selected
+        AnimatedVisibility(
+            visible = timer.mode == FocusMode.POMODORO && timer.phase == FocusPhase.IDLE,
+            enter = expandVertically() + fadeIn(animationSpec = tween(180)),
+            exit = shrinkVertically() + fadeOut(animationSpec = tween(140))
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    listOf(15 to 3, 25 to 5, 50 to 10).forEach { (focusMin, breakMin) ->
+                        val selected = timer.focusDurationMinutes == focusMin
+                        Box(
+                            modifier = Modifier
+                                .obsidianCard(
+                                    shape = RoundedCornerShape(16.dp),
+                                    active = selected,
+                                    elevated = selected
+                                )
+                                .clickable { viewModel.selectPreset(focusMin, breakMin) }
+                                .padding(horizontal = 14.dp, vertical = 7.dp)
+                        ) {
+                            Text(
+                                text = "$focusMin/$breakMin",
+                                color = if (selected) AionfyColors.SilverPrimary else AionfyColors.SilverSecondary,
+                                fontSize = 12.5.sp,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                             )
-                            .clickable { viewModel.selectPreset(focusMin, breakMin) }
-                            .padding(horizontal = 14.dp, vertical = 7.dp)
-                    ) {
-                        Text(
-                            text = "$focusMin/$breakMin",
-                            color = if (selected) AionfyColors.SilverPrimary else AionfyColors.SilverSecondary,
-                            fontSize = 12.5.sp,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
-                        )
+                        }
                     }
                 }
+                Spacer(modifier = Modifier.height(20.dp))
             }
-            Spacer(modifier = Modifier.height(20.dp))
-        } else {
+        }
+        if (!(timer.mode == FocusMode.POMODORO && timer.phase == FocusPhase.IDLE)) {
             Spacer(modifier = Modifier.height(6.dp))
         }
+
+        val startInteraction = remember { MutableInteractionSource() }
+        val isStartPressed by startInteraction.collectIsPressedAsState()
+        val startScale by animateFloatAsState(
+            targetValue = if (isStartPressed) 0.94f else 1f,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMedium
+            ),
+            label = "focusStartScale"
+        )
+        val isPausedPhase = timer.phase == FocusPhase.PAUSED || timer.phase == FocusPhase.BREAK_PAUSED
 
         Row(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (timer.phase != FocusPhase.IDLE) {
+            AnimatedVisibility(
+                visible = timer.phase != FocusPhase.IDLE,
+                enter = scaleIn(
+                    animationSpec = spring(stiffness = Spring.StiffnessMedium)
+                ) + fadeIn(animationSpec = tween(150)),
+                exit = scaleOut(animationSpec = tween(120)) + fadeOut(animationSpec = tween(110))
+            ) {
                 Box(
                     modifier = Modifier
                         .size(54.dp)
@@ -253,13 +292,17 @@ fun FocusScreen(
             Row(
                 modifier = Modifier
                     .height(54.dp)
+                    .scale(startScale)
                     .clip(RoundedCornerShape(27.dp))
                     .background(
                         Brush.verticalGradient(
                             listOf(Color(0xFFF5F5F7), Color(0xFFDADADE))
                         )
                     )
-                    .clickable {
+                    .clickable(
+                        interactionSource = startInteraction,
+                        indication = null
+                    ) {
                         if (isRunning) {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             viewModel.pause()
@@ -271,25 +314,38 @@ fun FocusScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(
-                    imageVector = if (isRunning) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    contentDescription = null,
-                    tint = AionfyColors.AmoledBlack,
-                    modifier = Modifier.size(22.dp)
-                )
-                Text(
-                    text = stringResource(
-                        when {
-                            isRunning -> R.string.focus_pause
-                            timer.phase == FocusPhase.PAUSED || timer.phase == FocusPhase.BREAK_PAUSED ->
-                                R.string.focus_resume
-                            else -> R.string.focus_start
-                        }
-                    ),
-                    color = AionfyColors.AmoledBlack,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+                AnimatedContent(
+                    targetState = isRunning to isPausedPhase,
+                    transitionSpec = {
+                        (fadeIn(tween(140)) + scaleIn(initialScale = 0.92f)) togetherWith
+                            fadeOut(tween(100))
+                    },
+                    label = "focusActionContent"
+                ) { (running, paused) ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (running) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            contentDescription = null,
+                            tint = AionfyColors.AmoledBlack,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Text(
+                            text = stringResource(
+                                when {
+                                    running -> R.string.focus_pause
+                                    paused -> R.string.focus_resume
+                                    else -> R.string.focus_start
+                                }
+                            ),
+                            color = AionfyColors.AmoledBlack,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
             }
         }
 
