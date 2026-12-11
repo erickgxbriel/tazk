@@ -148,7 +148,6 @@ private fun TazkRootScreen(
     var showStatsSheet by remember { mutableStateOf(false) }
     var showSettingsSheet by remember { mutableStateOf(false) }
     val userName by container.userPreferences.userName.collectAsState()
-    val tasksUiState by tasksViewModel.uiState.collectAsState()
     val pendingLaunchCommand by launchCommandState.collectAsState()
 
     LaunchedEffect(pendingLaunchCommand) {
@@ -305,32 +304,26 @@ private fun TazkRootScreen(
             }
         }
 
-        androidx.compose.animation.AnimatedVisibility(
-            visible = !(selectedTab == AionfyTab.TASKS && tasksUiState.isSheetOpen),
-            enter = fadeIn(animationSpec = tween(140)),
-            exit = fadeOut(animationSpec = tween(80)),
-            modifier = Modifier.align(Alignment.BottomCenter)
-        ) {
-            LiquidGlassBottomBar(
-                selectedTab = selectedTab,
-                onSelectTab = { selectedTab = it },
-                onQuickAdd = {
-                    when (selectedTab) {
-                        AionfyTab.HABITS -> habitsViewModel.openAddHabit()
-                        AionfyTab.AGENDA -> {
-                            val day = agendaViewModel.currentSelectedEpochDay
-                            selectedTab = AionfyTab.TASKS
-                            tasksViewModel.openQuickAdd(defaultDueEpochDay = day)
-                        }
-                        AionfyTab.TASKS, AionfyTab.FOCUS -> {
-                            selectedTab = AionfyTab.TASKS
-                            tasksViewModel.openQuickAdd()
-                        }
+        LiquidGlassBottomBar(
+            selectedTab = selectedTab,
+            onSelectTab = { selectedTab = it },
+            onQuickAdd = {
+                when (selectedTab) {
+                    AionfyTab.HABITS -> habitsViewModel.openAddHabit()
+                    AionfyTab.AGENDA -> {
+                        val day = agendaViewModel.currentSelectedEpochDay
+                        selectedTab = AionfyTab.TASKS
+                        tasksViewModel.openQuickAdd(defaultDueEpochDay = day)
                     }
-                },
-                hazeState = hazeState
-            )
-        }
+                    AionfyTab.TASKS, AionfyTab.FOCUS -> {
+                        selectedTab = AionfyTab.TASKS
+                        tasksViewModel.openQuickAdd()
+                    }
+                }
+            },
+            hazeState = hazeState,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
 
     if (showSearchSheet) {

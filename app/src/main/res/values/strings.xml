@@ -227,4 +227,6 @@
     <string name="task_alarm_subtitle">Lembrete crítico</string>
     <string name="task_alarm_snooze_10m">Adiar 10 min</string>
     <string name="cd_task_alarm">Modo alarme</string>
+    <string name="settings_tab_general">Geral</string>
+    <string name="settings_tab_data_alerts">Dados &amp; Alertas</string>
 </resources>

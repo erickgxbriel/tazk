@@ -11,6 +11,11 @@ import android.os.LocaleList
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -54,6 +59,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aionfy.app.R
@@ -64,6 +70,7 @@ import com.aionfy.app.data.BackupManager
 import com.aionfy.app.data.FocusAlertMode
 import com.aionfy.app.data.UserPreferences
 import com.aionfy.app.ui.components.FastBottomSheet
+import com.aionfy.app.ui.components.LiquidGlassSegmentedControl
 import com.aionfy.app.ui.components.obsidianCard
 import com.aionfy.app.ui.habits.HabitReminderScheduler
 import com.aionfy.app.ui.tasks.TaskReminderScheduler
@@ -76,6 +83,10 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+private enum class SettingsSubTab {
+    GENERAL, DATA_ALERTS
+}
 
 @Composable
 fun SettingsSheet(
@@ -198,12 +209,13 @@ fun SettingsSheet(
     }
 
     FastBottomSheet(onDismissRequest = onDismiss) { dismiss ->
+        var selectedTab by remember { mutableStateOf(SettingsSubTab.GENERAL) }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -225,420 +237,458 @@ fun SettingsSheet(
                 }
             }
 
-            // Profile section (optional name for home greeting)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .obsidianCard(shape = RoundedCornerShape(18.dp))
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_profile_section),
-                    color = AionfyColors.SilverSecondary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                OutlinedTextField(
-                    value = nameInput,
-                    onValueChange = {
-                        nameInput = it
-                        userPreferences.setUserName(it)
-                    },
-                    placeholder = {
-                        Text(
-                            text = stringResource(R.string.settings_name_placeholder),
-                            color = AionfyColors.SilverMuted
-                        )
-                    },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Words,
-                        imeAction = ImeAction.Done
-                    ),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = AionfyColors.SilverPrimary,
-                        unfocusedTextColor = AionfyColors.SilverPrimary,
-                        cursorColor = AionfyColors.SilverPrimary,
-                        focusedBorderColor = AionfyColors.ObsidianBorderActive,
-                        unfocusedBorderColor = AionfyColors.ObsidianBorder
-                    ),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+            LiquidGlassSegmentedControl(
+                options = listOf(
+                    stringResource(R.string.settings_tab_general),
+                    stringResource(R.string.settings_tab_data_alerts)
+                ),
+                selectedIndex = selectedTab.ordinal,
+                onSelect = { idx -> selectedTab = SettingsSubTab.entries[idx] },
+                hazeState = null
+            )
 
-            // Language section
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .obsidianCard(shape = RoundedCornerShape(18.dp))
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_language),
-                    color = AionfyColors.SilverSecondary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    listOf(
-                        "pt-BR" to stringResource(R.string.settings_lang_pt),
-                        "en" to stringResource(R.string.settings_lang_en),
-                        "es" to stringResource(R.string.settings_lang_es)
-                    ).forEach { (tag, label) ->
-                        val selected = currentTag == tag
-                        Box(
+            AnimatedContent(
+                targetState = selectedTab,
+                transitionSpec = {
+                    fadeIn(tween(150)) togetherWith fadeOut(tween(110))
+                },
+                label = "settingsSubTab"
+            ) { tab ->
+                when (tab) {
+                    SettingsSubTab.GENERAL -> Column(
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        // Compact Profile & Language card
+                        Column(
                             modifier = Modifier
-                                .weight(1f)
-                                .height(40.dp)
-                                .obsidianCard(
-                                    shape = RoundedCornerShape(14.dp),
-                                    active = selected,
-                                    elevated = selected
-                                )
-                                .clickable {
-                                    localeManager.applicationLocales = LocaleList.forLanguageTags(tag)
-                                },
-                            contentAlignment = Alignment.Center
+                                .fillMaxWidth()
+                                .obsidianCard(shape = RoundedCornerShape(18.dp))
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Text(
-                                text = label,
-                                color = if (selected) AionfyColors.SilverPrimary else AionfyColors.SilverSecondary,
-                                fontSize = 12.sp,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Focus & Pomodoro section
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .obsidianCard(shape = RoundedCornerShape(18.dp))
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_focus_section),
-                    color = AionfyColors.SilverSecondary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = stringResource(R.string.settings_focus_alert_mode),
-                    color = AionfyColors.SilverPrimary,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    listOf(
-                        FocusAlertMode.SOUND_AND_VIBRATE to stringResource(R.string.settings_focus_alert_sound),
-                        FocusAlertMode.VIBRATE_ONLY to stringResource(R.string.settings_focus_alert_vibrate),
-                        FocusAlertMode.SILENT to stringResource(R.string.settings_focus_alert_silent)
-                    ).forEach { (mode, label) ->
-                        val selected = focusAlertMode == mode
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(40.dp)
-                                .obsidianCard(
-                                    shape = RoundedCornerShape(14.dp),
-                                    active = selected,
-                                    elevated = selected
-                                )
-                                .clickable { userPreferences.setFocusAlertMode(mode) },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = label,
-                                color = if (selected) AionfyColors.SilverPrimary else AionfyColors.SilverSecondary,
+                                text = stringResource(R.string.settings_profile_section),
+                                color = AionfyColors.SilverSecondary,
                                 fontSize = 11.5.sp,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                maxLines = 1
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            OutlinedTextField(
+                                value = nameInput,
+                                onValueChange = {
+                                    nameInput = it
+                                    userPreferences.setUserName(it)
+                                },
+                                placeholder = {
+                                    Text(
+                                        text = stringResource(R.string.settings_name_placeholder),
+                                        color = AionfyColors.SilverMuted,
+                                        fontSize = 13.5.sp
+                                    )
+                                },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(
+                                    capitalization = KeyboardCapitalization.Words,
+                                    imeAction = ImeAction.Done
+                                ),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedTextColor = AionfyColors.SilverPrimary,
+                                    unfocusedTextColor = AionfyColors.SilverPrimary,
+                                    cursorColor = AionfyColors.SilverPrimary,
+                                    focusedBorderColor = AionfyColors.ObsidianBorderActive,
+                                    unfocusedBorderColor = AionfyColors.ObsidianBorder
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            Text(
+                                text = stringResource(R.string.settings_language),
+                                color = AionfyColors.SilverSecondary,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                listOf(
+                                    "pt-BR" to stringResource(R.string.settings_lang_pt),
+                                    "en" to stringResource(R.string.settings_lang_en),
+                                    "es" to stringResource(R.string.settings_lang_es)
+                                ).forEach { (tag, label) ->
+                                    val selected = currentTag == tag
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(36.dp)
+                                            .obsidianCard(
+                                                shape = RoundedCornerShape(12.dp),
+                                                active = selected,
+                                                elevated = selected
+                                            )
+                                            .clickable {
+                                                localeManager.applicationLocales = LocaleList.forLanguageTags(tag)
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            color = if (selected) AionfyColors.SilverPrimary else AionfyColors.SilverSecondary,
+                                            fontSize = 12.sp,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // Compact Focus & Pomodoro card
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .obsidianCard(shape = RoundedCornerShape(18.dp))
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.settings_focus_section),
+                                color = AionfyColors.SilverSecondary,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_focus_alert_mode),
+                                color = AionfyColors.SilverPrimary,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                listOf(
+                                    FocusAlertMode.SOUND_AND_VIBRATE to stringResource(R.string.settings_focus_alert_sound),
+                                    FocusAlertMode.VIBRATE_ONLY to stringResource(R.string.settings_focus_alert_vibrate),
+                                    FocusAlertMode.SILENT to stringResource(R.string.settings_focus_alert_silent)
+                                ).forEach { (mode, label) ->
+                                    val selected = focusAlertMode == mode
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(36.dp)
+                                            .obsidianCard(
+                                                shape = RoundedCornerShape(12.dp),
+                                                active = selected,
+                                                elevated = selected
+                                            )
+                                            .clickable { userPreferences.setFocusAlertMode(mode) },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            color = if (selected) AionfyColors.SilverPrimary else AionfyColors.SilverSecondary,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                            SettingsToggleRow(
+                                label = stringResource(R.string.settings_focus_auto_break),
+                                checked = autoStartBreak,
+                                onCheckedChange = userPreferences::setAutoStartBreak
+                            )
+                            SettingsToggleRow(
+                                label = stringResource(R.string.settings_focus_auto_pomodoro),
+                                checked = autoStartNextPomodoro,
+                                onCheckedChange = userPreferences::setAutoStartNextPomodoro
                             )
                         }
                     }
-                }
-                SettingsToggleRow(
-                    label = stringResource(R.string.settings_focus_auto_break),
-                    checked = autoStartBreak,
-                    onCheckedChange = userPreferences::setAutoStartBreak
-                )
-                SettingsToggleRow(
-                    label = stringResource(R.string.settings_focus_auto_pomodoro),
-                    checked = autoStartNextPomodoro,
-                    onCheckedChange = userPreferences::setAutoStartNextPomodoro
-                )
-            }
 
-            // Local Backup section
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .obsidianCard(shape = RoundedCornerShape(18.dp))
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_backup_section),
-                    color = AionfyColors.SilverSecondary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = stringResource(R.string.settings_backup_hint),
-                    color = AionfyColors.SilverSecondary,
-                    fontSize = 12.5.sp
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(42.dp)
-                            .obsidianCard(shape = RoundedCornerShape(14.dp), active = true, elevated = true)
-                            .clickable {
-                                val fileName = "tazk-backup-${LocalDate.now()}.json"
-                                exportLauncher.launch(fileName)
-                            },
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
+                    SettingsSubTab.DATA_ALERTS -> Column(
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Upload,
-                            contentDescription = null,
-                            tint = AionfyColors.SilverPrimary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.size(6.dp))
-                        Text(
-                            text = stringResource(R.string.settings_export_json),
-                            color = AionfyColors.SilverPrimary,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(42.dp)
-                            .obsidianCard(shape = RoundedCornerShape(14.dp), elevated = true)
-                            .clickable {
-                                importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
-                            },
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Download,
-                            contentDescription = null,
-                            tint = AionfyColors.SilverPrimary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.size(6.dp))
-                        Text(
-                            text = stringResource(R.string.settings_import_json),
-                            color = AionfyColors.SilverPrimary,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-
-                SettingsToggleRow(
-                    label = stringResource(R.string.settings_auto_backup_toggle),
-                    checked = autoBackupEnabled && !autoBackupTreeUri.isNullOrBlank(),
-                    onCheckedChange = { wantEnable ->
-                        if (wantEnable && autoBackupTreeUri.isNullOrBlank()) {
-                            treeLauncher.launch(null)
-                        } else {
-                            userPreferences.setAutoBackupEnabled(wantEnable)
-                        }
-                    }
-                )
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(38.dp)
-                        .obsidianCard(shape = RoundedCornerShape(12.dp), elevated = true)
-                        .clickable { treeLauncher.launch(null) },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(
-                            if (autoBackupTreeUri.isNullOrBlank()) R.string.settings_auto_backup_folder
-                            else R.string.settings_auto_backup_folder_set
-                        ),
-                        color = AionfyColors.SilverPrimary,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-
-                val nowMillis = remember { System.currentTimeMillis() }
-                val backupOverdue = AutoBackupPolicy.isBackupReminderDue(lastBackupMillis, nowMillis)
-                val lastBackupLabel = remember(lastBackupMillis) {
-                    if (lastBackupMillis <= 0L) {
-                        null
-                    } else {
-                        Instant.ofEpochMilli(lastBackupMillis)
-                            .atZone(ZoneId.systemDefault())
-                            .format(DateTimeFormatter.ofPattern("d MMM • HH:mm", Locale.getDefault()))
-                    }
-                }
-                Text(
-                    text = if (lastBackupLabel != null) {
-                        stringResource(R.string.settings_last_backup_fmt, lastBackupLabel)
-                    } else {
-                        stringResource(R.string.settings_last_backup_never)
-                    },
-                    color = if (backupOverdue) AionfyColors.PriorityMedium else AionfyColors.SilverSecondary,
-                    fontSize = 11.5.sp
-                )
-                if (backupOverdue) {
-                    Text(
-                        text = stringResource(R.string.settings_backup_overdue_hint),
-                        color = AionfyColors.PriorityMedium,
-                        fontSize = 11.5.sp
-                    )
-                }
-            }
-
-            // Notifications diagnostics section
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .obsidianCard(shape = RoundedCornerShape(18.dp))
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_notifications_section),
-                    color = AionfyColors.SilverSecondary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = stringResource(
-                        if (notifGranted) R.string.settings_notif_granted else R.string.settings_notif_denied
-                    ),
-                    color = if (notifGranted) AionfyColors.SuccessGreen else AionfyColors.PriorityHigh,
-                    fontSize = 13.sp,
-                    modifier = Modifier.clickable {
-                        if (!notifGranted) {
-                            notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        }
-                    }
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(42.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(AionfyColors.SilverPrimary)
-                            .clickable {
-                                if (notifGranted) {
-                                    if (NotificationTestHelper.sendTestNotification(context)) {
-                                        onShowMessage(msgTestSent)
-                                    }
-                                } else {
-                                    notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                }
-                            },
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.NotificationsActive,
-                            contentDescription = null,
-                            tint = AionfyColors.AmoledBlack,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.size(6.dp))
-                        Text(
-                            text = stringResource(R.string.settings_test_notif),
-                            color = AionfyColors.AmoledBlack,
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .height(42.dp)
-                            .obsidianCard(shape = RoundedCornerShape(14.dp), elevated = true)
-                            .clickable {
-                                val intent = if (!canExactAlarms) {
-                                    Intent(
-                                        Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                                        Uri.parse("package:${context.packageName}")
+                        // Compact Local Backup card
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .obsidianCard(shape = RoundedCornerShape(18.dp))
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.settings_backup_section),
+                                color = AionfyColors.SilverSecondary,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_backup_hint),
+                                color = AionfyColors.SilverSecondary,
+                                fontSize = 12.sp
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(38.dp)
+                                        .obsidianCard(shape = RoundedCornerShape(12.dp), active = true, elevated = true)
+                                        .clickable {
+                                            val fileName = "tazk-backup-${LocalDate.now()}.json"
+                                            exportLauncher.launch(fileName)
+                                        },
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Upload,
+                                        contentDescription = null,
+                                        tint = AionfyColors.SilverPrimary,
+                                        modifier = Modifier.size(15.dp)
                                     )
-                                } else {
-                                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                                        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                                    }
+                                    Spacer(modifier = Modifier.size(6.dp))
+                                    Text(
+                                        text = stringResource(R.string.settings_export_json),
+                                        color = AionfyColors.SilverPrimary,
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
-                                context.startActivity(intent)
+
+                                Row(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(38.dp)
+                                        .obsidianCard(shape = RoundedCornerShape(12.dp), elevated = true)
+                                        .clickable {
+                                            importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                                        },
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Download,
+                                        contentDescription = null,
+                                        tint = AionfyColors.SilverPrimary,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Spacer(modifier = Modifier.size(6.dp))
+                                    Text(
+                                        text = stringResource(R.string.settings_import_json),
+                                        color = AionfyColors.SilverPrimary,
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
-                            .padding(horizontal = 14.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = stringResource(R.string.settings_open_sys_notif),
-                            color = AionfyColors.SilverPrimary,
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
 
-                if (!canFullScreen && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(40.dp)
-                            .obsidianCard(shape = RoundedCornerShape(14.dp), active = true, elevated = true)
-                            .clickable {
-                                context.startActivity(
-                                    Intent(
-                                        Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
-                                        Uri.parse("package:${context.packageName}")
-                                    )
+                            SettingsToggleRow(
+                                label = stringResource(R.string.settings_auto_backup_toggle),
+                                checked = autoBackupEnabled && !autoBackupTreeUri.isNullOrBlank(),
+                                onCheckedChange = { wantEnable ->
+                                    if (wantEnable && autoBackupTreeUri.isNullOrBlank()) {
+                                        treeLauncher.launch(null)
+                                    } else {
+                                        userPreferences.setAutoBackupEnabled(wantEnable)
+                                    }
+                                }
+                            )
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(36.dp)
+                                    .obsidianCard(shape = RoundedCornerShape(12.dp), elevated = true)
+                                    .clickable { treeLauncher.launch(null) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        if (autoBackupTreeUri.isNullOrBlank()) R.string.settings_auto_backup_folder
+                                        else R.string.settings_auto_backup_folder_set
+                                    ),
+                                    color = AionfyColors.SilverPrimary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium
                                 )
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = stringResource(R.string.settings_fullscreen_perm),
-                            color = AionfyColors.SilverPrimary,
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.Medium
-                        )
+                            }
+
+                            val nowMillis = remember { System.currentTimeMillis() }
+                            val backupOverdue = AutoBackupPolicy.isBackupReminderDue(lastBackupMillis, nowMillis)
+                            val lastBackupLabel = remember(lastBackupMillis) {
+                                if (lastBackupMillis <= 0L) {
+                                    null
+                                } else {
+                                    Instant.ofEpochMilli(lastBackupMillis)
+                                        .atZone(ZoneId.systemDefault())
+                                        .format(DateTimeFormatter.ofPattern("d MMM • HH:mm", Locale.getDefault()))
+                                }
+                            }
+                            Text(
+                                text = if (lastBackupLabel != null) {
+                                    stringResource(R.string.settings_last_backup_fmt, lastBackupLabel)
+                                } else {
+                                    stringResource(R.string.settings_last_backup_never)
+                                },
+                                color = if (backupOverdue) AionfyColors.PriorityMedium else AionfyColors.SilverSecondary,
+                                fontSize = 11.5.sp
+                            )
+                            if (backupOverdue) {
+                                Text(
+                                    text = stringResource(R.string.settings_backup_overdue_hint),
+                                    color = AionfyColors.PriorityMedium,
+                                    fontSize = 11.5.sp
+                                )
+                            }
+                        }
+
+                        // Compact Notifications card
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .obsidianCard(shape = RoundedCornerShape(18.dp))
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.settings_notifications_section),
+                                    color = AionfyColors.SilverSecondary,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = stringResource(
+                                        if (notifGranted) R.string.settings_notif_granted else R.string.settings_notif_denied
+                                    ),
+                                    color = if (notifGranted) AionfyColors.SuccessGreen else AionfyColors.PriorityHigh,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.clickable {
+                                        if (!notifGranted) {
+                                            notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                        }
+                                    }
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(38.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(AionfyColors.SilverPrimary)
+                                        .clickable {
+                                            if (notifGranted) {
+                                                if (NotificationTestHelper.sendTestNotification(context)) {
+                                                    onShowMessage(msgTestSent)
+                                                }
+                                            } else {
+                                                notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                            }
+                                        },
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.NotificationsActive,
+                                        contentDescription = null,
+                                        tint = AionfyColors.AmoledBlack,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Spacer(modifier = Modifier.size(6.dp))
+                                    Text(
+                                        text = stringResource(R.string.settings_test_notif),
+                                        color = AionfyColors.AmoledBlack,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .height(38.dp)
+                                        .obsidianCard(shape = RoundedCornerShape(12.dp), elevated = true)
+                                        .clickable {
+                                            val intent = if (!canExactAlarms) {
+                                                Intent(
+                                                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                                    Uri.parse("package:${context.packageName}")
+                                                )
+                                            } else {
+                                                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                                }
+                                            }
+                                            context.startActivity(intent)
+                                        }
+                                        .padding(horizontal = 12.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.settings_open_sys_notif),
+                                        color = AionfyColors.SilverPrimary,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+
+                            if (!canFullScreen && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(36.dp)
+                                        .obsidianCard(shape = RoundedCornerShape(12.dp), active = true, elevated = true)
+                                        .clickable {
+                                            context.startActivity(
+                                                Intent(
+                                                    Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                                                    Uri.parse("package:${context.packageName}")
+                                                )
+                                            )
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.settings_fullscreen_perm),
+                                        color = AionfyColors.SilverPrimary,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 }

@@ -896,7 +896,8 @@ private fun TaskEditorBottomSheet(
             isAlarm != editingTask.isAlarm ||
             effectiveTags != initialTags ||
             finalSubtasks != initialSubtasks
-        if (hasChanged && title.isNotBlank()) {
+        val finalTitle = if (editingTask == null) parsedNlp.cleanedTitle else title.trim()
+        if (hasChanged && finalTitle.isNotBlank()) {
             submitIfValid()
         } else {
             keyboardController?.hide()

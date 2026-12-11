@@ -549,9 +549,7 @@ private fun Focus7DayBarChartCard(bars: List<DailyFocusBar>) {
         }
 
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(86.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Bottom
         ) {
@@ -562,19 +560,25 @@ private fun Focus7DayBarChartCard(bars: List<DailyFocusBar>) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Bottom
                 ) {
-                    if (bar.minutes > 0) {
-                        Text(
-                            text = "${bar.minutes}m",
-                            color = if (bar.isToday) AionfyColors.SilverPrimary else AionfyColors.SilverSecondary,
-                            fontSize = 9.5.sp,
-                            maxLines = 1
-                        )
-                        Spacer(modifier = Modifier.height(3.dp))
+                    Box(
+                        modifier = Modifier.height(14.dp),
+                        contentAlignment = Alignment.BottomCenter
+                    ) {
+                        if (bar.minutes > 0) {
+                            Text(
+                                text = "${bar.minutes}m",
+                                color = if (bar.isToday) AionfyColors.SilverPrimary else AionfyColors.SilverSecondary,
+                                fontSize = 9.5.sp,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
+                    Spacer(modifier = Modifier.height(3.dp))
                     Box(
                         modifier = Modifier
                             .width(16.dp)
-                            .height(50.dp),
+                            .height(52.dp),
                         contentAlignment = Alignment.BottomCenter
                     ) {
                         Box(
@@ -595,8 +599,10 @@ private fun Focus7DayBarChartCard(bars: List<DailyFocusBar>) {
                     Text(
                         text = bar.dayLetter,
                         color = if (bar.isToday) AionfyColors.SilverPrimary else AionfyColors.SilverSecondary,
-                        fontSize = 10.5.sp,
-                        fontWeight = if (bar.isToday) FontWeight.SemiBold else FontWeight.Normal
+                        fontSize = 11.sp,
+                        fontWeight = if (bar.isToday) FontWeight.SemiBold else FontWeight.Normal,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }

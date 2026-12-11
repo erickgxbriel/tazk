@@ -51,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
@@ -101,6 +102,7 @@ fun FastBottomSheet(
     val host = LocalFastSheetHost.current
         ?: error("FastBottomSheet requires a FastSheetHost at the root of the composition")
     val currentOnDismiss by rememberUpdatedState(onDismissRequest)
+    val keyboardController = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
     val visibleState = remember { MutableTransitionState(false).apply { targetState = true } }
     var isDismissing by remember { mutableStateOf(false) }
@@ -110,6 +112,7 @@ fun FastBottomSheet(
         {
             if (!isDismissing) {
                 isDismissing = true
+                keyboardController?.hide()
                 visibleState.targetState = false
                 scope.launch {
                     delay(130)
