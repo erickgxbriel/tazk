@@ -357,7 +357,7 @@ fun LiquidGlassBottomBar(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
+        BoxWithConstraints(
             modifier = Modifier
                 .weight(1f)
                 .height(58.dp)
@@ -369,68 +369,84 @@ fun LiquidGlassBottomBar(
                     sheenAlpha = 0.11f,
                     borderAlpha = 0.28f
                 )
-                .padding(horizontal = 5.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 5.dp, vertical = 5.dp)
         ) {
-            AionfyTab.entries.forEach { tab ->
-                val isSelected = tab == selectedTab
-                val scale by animateFloatAsState(
-                    targetValue = if (isSelected) 1f else 0.94f,
-                    animationSpec = spring(stiffness = Spring.StiffnessMedium),
-                    label = "tabScale"
-                )
-                val tint by animateColorAsState(
-                    targetValue = if (isSelected) AionfyColors.SilverPrimary else AionfyColors.SilverSecondary,
-                    label = "tabTint"
-                )
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .scale(scale)
-                        .clip(RoundedCornerShape(24.dp))
-                        .then(
-                            if (isSelected) {
-                                Modifier
-                                    .background(Color.White.copy(alpha = 0.13f))
-                                    .border(
-                                        0.6.dp,
-                                        Color.White.copy(alpha = 0.22f),
-                                        RoundedCornerShape(24.dp)
-                                    )
-                            } else {
-                                Modifier
-                            }
-                        )
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) {
-                            if (!isSelected) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onSelectTab(tab)
-                            }
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+            val selectedIndex = selectedTab.ordinal
+            val tabWidth = maxWidth / AionfyTab.entries.size.coerceAtLeast(1)
+            val indicatorOffset by animateDpAsState(
+                targetValue = tabWidth * selectedIndex,
+                animationSpec = spring(
+                    dampingRatio = 0.78f,
+                    stiffness = Spring.StiffnessMediumLow
+                ),
+                label = "bottomTabIndicator"
+            )
+
+            Box(
+                modifier = Modifier
+                    .offset(x = indicatorOffset)
+                    .width(tabWidth)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Color.White.copy(alpha = 0.14f))
+                    .border(
+                        0.6.dp,
+                        Color.White.copy(alpha = 0.24f),
+                        RoundedCornerShape(24.dp)
+                    )
+            )
+
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AionfyTab.entries.forEach { tab ->
+                    val isSelected = tab == selectedTab
+                    val scale by animateFloatAsState(
+                        targetValue = if (isSelected) 1f else 0.94f,
+                        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+                        label = "tabScale"
+                    )
+                    val tint by animateColorAsState(
+                        targetValue = if (isSelected) AionfyColors.SilverPrimary else AionfyColors.SilverSecondary,
+                        label = "tabTint"
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .scale(scale)
+                            .clip(RoundedCornerShape(24.dp))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                if (!isSelected) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSelectTab(tab)
+                                }
+                            },
+                        contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = tab.icon,
-                            contentDescription = stringResource(tab.labelRes),
-                            tint = tint,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.height(1.dp))
-                        Text(
-                            text = stringResource(tab.labelRes),
-                            color = tint,
-                            fontSize = 10.sp,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                            maxLines = 1
-                        )
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = tab.icon,
+                                contentDescription = stringResource(tab.labelRes),
+                                tint = tint,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.height(1.dp))
+                            Text(
+                                text = stringResource(tab.labelRes),
+                                color = tint,
+                                fontSize = 10.sp,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             }

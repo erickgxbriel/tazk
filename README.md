@@ -17,6 +17,29 @@ Built with **Kotlin + Jetpack Compose** on pure **AMOLED black (`#000000`)** wit
 
 ---
 
+<p align="center">
+  <img src="docs/screenshots/hero-banner.png" width="100%" alt="Tazk Overview" />
+</p>
+
+## Screenshots
+
+<table width="100%">
+  <tr>
+    <th width="25%" align="center">Tasks</th>
+    <th width="25%" align="center">Calendar</th>
+    <th width="25%" align="center">Focus</th>
+    <th width="25%" align="center">Habits</th>
+  </tr>
+  <tr>
+    <td width="25%" align="center"><img src="docs/screenshots/01-tasks.png" width="100%" alt="Tasks & Subtasks" /></td>
+    <td width="25%" align="center"><img src="docs/screenshots/02-calendar.png" width="100%" alt="Unified Calendar" /></td>
+    <td width="25%" align="center"><img src="docs/screenshots/03-focus.png" width="100%" alt="Pomodoro Focus" /></td>
+    <td width="25%" align="center"><img src="docs/screenshots/04-habits.png" width="100%" alt="Habits & Streaks" /></td>
+  </tr>
+</table>
+
+---
+
 ## Why Tazk? (Privacy & Ownership First)
 
 **Tazk** is built around complete respect for your data:
@@ -25,7 +48,7 @@ Built with **Kotlin + Jetpack Compose** on pure **AMOLED black (`#000000`)** wit
 - **No Internet Permission:** The app does not even declare `android.permission.INTERNET` in `AndroidManifest.xml` — your data physically cannot leave your device.
 - **No Account or Paywall:** Open the app and start immediately. Every feature is free and local-first (SQLite/Room).
 - **Local & Automatic SAF Backup:** Export and restore portable JSON backups anytime, or enable daily automatic backups to any local folder via Storage Access Framework (with a 30-day reminder).
-- **Lightweight & Fast:** R8-optimized **2.7 MB** APK with instant cold-start on Android 13+.
+- **Lightweight & Fast:** R8-optimized **2.6 MB** APK with instant cold-start on Android 13+.
 
 ---
 
@@ -65,7 +88,7 @@ Built with **Kotlin + Jetpack Compose** on pure **AMOLED black (`#000000`)** wit
 
 ### Option 2: Direct APK
 1. Go to the [**latest GitHub Release**](https://github.com/erickgxbriel/tazk/releases).
-2. Download the latest `Tazk-v*.apk` (~2.7 MB).
+2. Download the latest `Tazk-v*.apk` (~2.6 MB).
 3. Open the APK on your Android 13+ device and allow installation from your browser/file manager.
 
 ---

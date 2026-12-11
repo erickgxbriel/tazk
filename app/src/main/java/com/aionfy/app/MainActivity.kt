@@ -8,10 +8,18 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -177,15 +185,50 @@ private fun TazkRootScreen(
         }
     }
 
+    var hasEntered by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        hasEntered = true
+    }
+    val entranceAlpha by animateFloatAsState(
+        targetValue = if (hasEntered) 1f else 0f,
+        animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
+        label = "entranceAlpha"
+    )
+    val entranceOffsetY by animateFloatAsState(
+        targetValue = if (hasEntered) 0f else 24f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "entranceOffsetY"
+    )
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(AionfyColors.AmoledBlack)
+            .graphicsLayer {
+                alpha = entranceAlpha
+                translationY = entranceOffsetY
+            }
     ) {
         AnimatedContent(
             targetState = selectedTab,
             transitionSpec = {
-                fadeIn(animationSpec = tween(130)) togetherWith fadeOut(animationSpec = tween(100))
+                val direction = if (targetState.ordinal >= initialState.ordinal) 1 else -1
+                (slideInHorizontally(
+                    animationSpec = tween(260, easing = FastOutSlowInEasing)
+                ) { fullWidth -> (fullWidth / 7) * direction } +
+                    fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing)) +
+                    scaleIn(
+                        initialScale = 0.97f,
+                        animationSpec = tween(260, easing = FastOutSlowInEasing)
+                    )) togetherWith (
+                    slideOutHorizontally(
+                        animationSpec = tween(220, easing = FastOutSlowInEasing)
+                    ) { fullWidth -> -(fullWidth / 7) * direction } +
+                        fadeOut(animationSpec = tween(160, easing = FastOutSlowInEasing))
+                    )
             },
             label = "tabContent"
         ) { tab ->
