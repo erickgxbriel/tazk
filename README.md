@@ -18,7 +18,7 @@ Built with **Kotlin + Jetpack Compose** on pure **AMOLED black (`#000000`)** wit
 ---
 
 <p align="center">
-  <img src="docs/screenshots/hero-banner.png" width="100%" alt="Tazk Overview" />
+  <img src="docs/screenshots/hero.png" width="100%" alt="Tazk Overview" />
 </p>
 
 ## Screenshots
@@ -31,10 +31,10 @@ Built with **Kotlin + Jetpack Compose** on pure **AMOLED black (`#000000`)** wit
     <th width="25%" align="center">Habits</th>
   </tr>
   <tr>
-    <td width="25%" align="center"><img src="docs/screenshots/01-tasks.png" width="100%" alt="Tasks & Subtasks" /></td>
-    <td width="25%" align="center"><img src="docs/screenshots/02-calendar.png" width="100%" alt="Unified Calendar" /></td>
-    <td width="25%" align="center"><img src="docs/screenshots/03-focus.png" width="100%" alt="Pomodoro Focus" /></td>
-    <td width="25%" align="center"><img src="docs/screenshots/04-habits.png" width="100%" alt="Habits & Streaks" /></td>
+    <td width="25%" align="center"><img src="docs/screenshots/tasks.png" width="100%" alt="Tasks & Subtasks" /></td>
+    <td width="25%" align="center"><img src="docs/screenshots/calendar.png" width="100%" alt="Unified Calendar" /></td>
+    <td width="25%" align="center"><img src="docs/screenshots/focus.png" width="100%" alt="Pomodoro Focus" /></td>
+    <td width="25%" align="center"><img src="docs/screenshots/habits.png" width="100%" alt="Habits & Streaks" /></td>
   </tr>
 </table>
 
