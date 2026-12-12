@@ -12,9 +12,13 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -250,7 +254,18 @@ fun SettingsSheet(
             AnimatedContent(
                 targetState = selectedTab,
                 transitionSpec = {
-                    fadeIn(tween(150)) togetherWith fadeOut(tween(110))
+                    val direction = if (targetState.ordinal >= initialState.ordinal) 1 else -1
+                    (slideInHorizontally(
+                        animationSpec = tween(220, easing = FastOutSlowInEasing)
+                    ) { fullWidth -> (fullWidth / 10) * direction } +
+                        fadeIn(animationSpec = tween(200, easing = FastOutSlowInEasing))) togetherWith (
+                        slideOutHorizontally(
+                            animationSpec = tween(180, easing = FastOutSlowInEasing)
+                        ) { fullWidth -> -(fullWidth / 10) * direction } +
+                            fadeOut(animationSpec = tween(140, easing = FastOutSlowInEasing))
+                        ) using SizeTransform(clip = true) { _, _ ->
+                        tween(durationMillis = 220, easing = FastOutSlowInEasing)
+                    }
                 },
                 label = "settingsSubTab"
             ) { tab ->
