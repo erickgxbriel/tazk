@@ -231,9 +231,9 @@
     <string name="settings_tab_data_alerts">Datos y Alertas</string>
     <string name="filter_notes">Notas</string>
     <string name="empty_notes_title">Sin notas aún</string>
-    <string name="empty_notes_subtitle">Captura ideas, resúmenes y checklists en Markdown con +</string>
+    <string name="empty_notes_subtitle">Captura ideas, listas y notas rápidas con +</string>
     <string name="note_title_placeholder">Título de la nota</string>
-    <string name="note_content_placeholder">Escribe en Markdown (# título, **negrita**, - [ ] tarea)...</string>
+    <string name="note_content_placeholder">Empieza a escribir tu nota...</string>
     <string name="note_mode_edit">Editar</string>
     <string name="note_mode_preview">Vista previa</string>
     <string name="note_convert_to_task">Crear tarea desde nota</string>
