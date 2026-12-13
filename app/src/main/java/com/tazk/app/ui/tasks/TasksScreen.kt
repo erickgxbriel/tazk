@@ -129,7 +129,6 @@ import com.tazk.app.ui.components.FastBottomSheet
 import com.tazk.app.ui.components.LiquidGlassSegmentedControl
 import com.tazk.app.ui.components.TopHeaderBar
 import com.tazk.app.ui.components.obsidianCard
-import com.tazk.app.ui.notes.NoteBiometricHelper
 import com.tazk.app.ui.notes.NoteCard
 import com.tazk.app.ui.notes.NotesTrashSheet
 import com.tazk.app.ui.notes.SwipeableNoteCard
@@ -164,8 +163,6 @@ fun TasksScreen(
     val msgNoteDeleted = stringResource(R.string.msg_note_deleted)
     val msgNotesDeletedFmt = stringResource(R.string.msg_notes_deleted_fmt)
     val msgNoteRestored = stringResource(R.string.msg_note_restored)
-    val noteAuthTitle = stringResource(R.string.note_auth_title)
-    val noteAuthSubtitle = stringResource(R.string.note_auth_subtitle)
     var selectedNoteIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var showNotesTrashSheet by remember { mutableStateOf(false) }
     LaunchedEffect(state.selectedFilter) {
@@ -568,14 +565,6 @@ fun TasksScreen(
                                                     } else {
                                                         selectedNoteIds + note.id
                                                     }
-                                                } else if (note.isLocked) {
-                                                    NoteBiometricHelper.authenticate(
-                                                        context = context,
-                                                        title = noteAuthTitle,
-                                                        subtitle = noteAuthSubtitle,
-                                                        onSuccess = { viewModel.openEditNote(note) },
-                                                        onError = {}
-                                                    )
                                                 } else {
                                                     viewModel.openEditNote(note)
                                                 }
@@ -615,14 +604,6 @@ fun TasksScreen(
                                             } else {
                                                 selectedNoteIds + note.id
                                             }
-                                        } else if (note.isLocked) {
-                                            NoteBiometricHelper.authenticate(
-                                                context = context,
-                                                title = noteAuthTitle,
-                                                subtitle = noteAuthSubtitle,
-                                                onSuccess = { viewModel.openEditNote(note) },
-                                                onError = {}
-                                            )
                                         } else {
                                             viewModel.openEditNote(note)
                                         }

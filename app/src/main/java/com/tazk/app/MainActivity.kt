@@ -61,7 +61,6 @@ import com.tazk.app.ui.focus.FocusScreen
 import com.tazk.app.ui.focus.FocusViewModel
 import com.tazk.app.ui.habits.HabitsScreen
 import com.tazk.app.ui.habits.HabitsViewModel
-import com.tazk.app.ui.notes.NoteBiometricHelper
 import com.tazk.app.ui.notes.NoteEditorSheet
 import com.tazk.app.ui.search.GlobalSearchSheet
 import com.tazk.app.ui.settings.SettingsSheet
@@ -180,8 +179,6 @@ private fun TazkRootScreen(
     val scope = rememberCoroutineScope()
     val undoLabel = stringResource(R.string.action_undo)
     val msgConvertedToTask = stringResource(R.string.msg_note_converted_task)
-    val noteAuthTitle = stringResource(R.string.note_auth_title)
-    val noteAuthSubtitle = stringResource(R.string.note_auth_subtitle)
     val notesGridEnabled by container.userPreferences.notesGridEnabled.collectAsState()
     val tasksUiState by tasksViewModel.uiState.collectAsState()
 
@@ -381,17 +378,7 @@ private fun TazkRootScreen(
                 showSearchSheet = false
                 tasksViewModel.selectFilter(TaskFilter.NOTES)
                 selectedTab = TazkTab.TASKS
-                if (note.isLocked) {
-                    NoteBiometricHelper.authenticate(
-                        context = currentContext,
-                        title = noteAuthTitle,
-                        subtitle = noteAuthSubtitle,
-                        onSuccess = { tasksViewModel.openEditNote(note) },
-                        onError = {}
-                    )
-                } else {
-                    tasksViewModel.openEditNote(note)
-                }
+                tasksViewModel.openEditNote(note)
             },
             onSelectHabit = {
                 showSearchSheet = false

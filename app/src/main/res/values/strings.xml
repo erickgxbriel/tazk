@@ -285,12 +285,6 @@
     <string name="task_pomodoro_goal_label">Pomodoros</string>
     <string name="note_export_pdf">Exportar PDF</string>
     <string name="msg_note_exported_pdf">Nota exportada em PDF</string>
-    <string name="note_lock">Trancar nota</string>
-    <string name="note_unlock">Destrancar nota</string>
-    <string name="note_locked_preview">Nota privada trancada</string>
-    <string name="note_auth_title">Nota privada</string>
-    <string name="note_auth_subtitle">Confirme sua digital ou PIN para abrir</string>
-    <string name="note_auth_unavailable">Configure digital ou PIN no aparelho para trancar notas</string>
     <string name="notes_trash_title">Lixeira (%d)</string>
     <string name="notes_trash_empty">Lixeira vazia</string>
     <string name="notes_trash_hint">Notas excluídas são removidas após 30 dias.</string>

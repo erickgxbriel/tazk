@@ -60,8 +60,6 @@ import androidx.compose.material.icons.rounded.FormatStrikethrough
 import androidx.compose.material.icons.rounded.FormatUnderlined
 import androidx.compose.material.icons.rounded.HorizontalRule
 import androidx.compose.material.icons.rounded.IosShare
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.PushPin
@@ -342,39 +340,19 @@ fun NoteCard(
                     modifier = Modifier.weight(1f)
                 )
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                if (note.isLocked) {
-                    Icon(
-                        imageVector = Icons.Rounded.Lock,
-                        contentDescription = stringResource(R.string.note_lock),
-                        tint = TazkColors.SilverSecondary,
-                        modifier = Modifier.size(14.dp)
-                    )
-                }
-                if (note.isPinned && !selectionMode) {
-                    Icon(
-                        imageVector = Icons.Rounded.PushPin,
-                        contentDescription = stringResource(R.string.note_pin),
-                        tint = TazkColors.SilverPrimary,
-                        modifier = Modifier
-                            .size(16.dp)
-                            .clickable(onClick = onTogglePin)
-                    )
-                }
+            if (note.isPinned && !selectionMode) {
+                Icon(
+                    imageVector = Icons.Rounded.PushPin,
+                    contentDescription = stringResource(R.string.note_pin),
+                    tint = TazkColors.SilverPrimary,
+                    modifier = Modifier
+                        .size(16.dp)
+                        .clickable(onClick = onTogglePin)
+                )
             }
         }
 
-        if (note.isLocked) {
-            Text(
-                text = stringResource(R.string.note_locked_preview),
-                color = TazkColors.SilverMuted,
-                fontSize = 12.5.sp,
-                fontStyle = FontStyle.Italic
-            )
-        } else if (snippet.isNotBlank()) {
+        if (snippet.isNotBlank()) {
             Text(
                 text = snippet,
                 color = TazkColors.SilverSecondary,
@@ -409,7 +387,7 @@ fun NoteCard(
 fun NoteEditorSheet(
     editingNote: NoteEntity?,
     onDismiss: () -> Unit,
-    onSave: (title: String, content: String, tagsRaw: String, isPinned: Boolean, isLocked: Boolean) -> Unit,
+    onSave: (title: String, content: String, tagsRaw: String, isPinned: Boolean) -> Unit,
     onDelete: (NoteEntity) -> Unit,
     onToggleChecklistLine: (NoteEntity, Int) -> Unit,
     onConvertToTask: (title: String, content: String, tagsRaw: String) -> Unit,
@@ -434,7 +412,6 @@ fun NoteEditorSheet(
         mutableStateOf(!editingNote?.tags.isNullOrBlank())
     }
     var isPinned by remember(editingNote?.id) { mutableStateOf(editingNote?.isPinned ?: false) }
-    var isLocked by remember(editingNote?.id) { mutableStateOf(editingNote?.isLocked ?: false) }
     var showTextFormatSheet by remember { mutableStateOf(false) }
     var showParagraphStyleSheet by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
@@ -446,7 +423,6 @@ fun NoteEditorSheet(
     val msgExported = stringResource(R.string.msg_note_exported_md)
     val msgExportedPdf = stringResource(R.string.msg_note_exported_pdf)
     val msgExportError = stringResource(R.string.msg_note_export_error)
-    val msgAuthUnavailable = stringResource(R.string.note_auth_unavailable)
 
     val timestampLabel = remember(editingNote?.updatedAtMillis) {
         val millis = editingNote?.updatedAtMillis ?: System.currentTimeMillis()
@@ -526,7 +502,7 @@ fun NoteEditorSheet(
         }
         handled = true
         keyboardController?.hide()
-        onSave(title, serialized, tagsInput, isPinned, isLocked)
+        onSave(title, serialized, tagsInput, isPinned)
     }
 
     fun handleDismiss() {
@@ -540,8 +516,7 @@ fun NoteEditorSheet(
             title.trim() != editingNote.title ||
             serialized != editingNote.content ||
             tagsInput.trim() != editingNote.tags ||
-            isPinned != editingNote.isPinned ||
-            isLocked != editingNote.isLocked
+            isPinned != editingNote.isPinned
         if (changed && (title.isNotBlank() || serialized.isNotBlank())) {
             submitIfValid()
         } else {
@@ -722,30 +697,6 @@ fun NoteEditorSheet(
                                             .replace(Regex("[^a-zA-Z0-9._-]+"), "-")
                                             .lowercase()
                                         pdfExportLauncher.launch("$safeName.pdf")
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = stringResource(if (isLocked) R.string.note_unlock else R.string.note_lock),
-                                            color = TazkColors.SilverPrimary,
-                                            fontSize = 14.sp
-                                        )
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = if (isLocked) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
-                                            contentDescription = null,
-                                            tint = TazkColors.SilverPrimary
-                                        )
-                                    },
-                                    onClick = {
-                                        showMoreMenu = false
-                                        if (!isLocked && !NoteBiometricHelper.canAuthenticate(context)) {
-                                            onShowMessage(msgAuthUnavailable)
-                                        } else {
-                                            isLocked = !isLocked
-                                        }
                                     }
                                 )
                                 if (editingNote != null) {

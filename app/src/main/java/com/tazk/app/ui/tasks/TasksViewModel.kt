@@ -414,8 +414,7 @@ class TasksViewModel(
         title: String,
         content: String,
         tagsRaw: String,
-        isPinned: Boolean,
-        isLocked: Boolean = false
+        isPinned: Boolean
     ) {
         val finalTitle = title.trim().ifEmpty {
             content.lineSequence().firstOrNull { it.isNotBlank() }
@@ -438,14 +437,12 @@ class TasksViewModel(
                 title = finalTitle,
                 content = content,
                 tags = normalizedTags,
-                isPinned = isPinned,
-                isLocked = isLocked
+                isPinned = isPinned
             ) ?: NoteEntity(
                 title = finalTitle,
                 content = content,
                 tags = normalizedTags,
-                isPinned = isPinned,
-                isLocked = isLocked
+                isPinned = isPinned
             )
             repository.saveNote(entity)
             dismissNoteSheet()
