@@ -240,7 +240,7 @@
     <string name="note_export_md">Exportar .md</string>
     <string name="note_pin">Fixar nota</string>
     <string name="note_unpin">Desafixar nota</string>
-    <string name="note_tags_placeholder">Tags separadas por vírgula (ex.: dev, ideias)</string>
+    <string name="note_tags_placeholder">Tags separadas por vírgula</string>
     <string name="msg_note_converted_task">Nota convertida em tarefa</string>
     <string name="msg_note_exported_md">Nota exportada em .md</string>
     <string name="msg_note_export_error">Não foi possível exportar a nota</string>
@@ -298,4 +298,25 @@
     <string name="action_empty_trash">Esvaziar</string>
     <string name="msg_note_restored">Nota restaurada</string>
     <string name="cd_notes_grid_toggle">Alternar grade ou lista</string>
+    <string name="note_sheet_text_format">Formato de texto</string>
+    <string name="note_sheet_paragraph_style">Estilo de parágrafo</string>
+    <string name="note_format_typeface">Tipografia</string>
+    <string name="note_format_highlights">Destaques e código</string>
+    <string name="note_format_bold">Negrito</string>
+    <string name="note_format_italic">Itálico</string>
+    <string name="note_format_underline">Sublinhado</string>
+    <string name="note_format_strike">Riscado</string>
+    <string name="note_format_highlight">Destaque</string>
+    <string name="note_format_code">Código inline</string>
+    <string name="note_style_text">Texto</string>
+    <string name="note_style_plain">Texto normal</string>
+    <string name="note_style_lists">Listas</string>
+    <string name="note_style_bullet">Lista com marcadores</string>
+    <string name="note_style_numbered">Lista numerada</string>
+    <string name="note_style_checklist">Checklist</string>
+    <string name="note_style_mark_complete">Marcar concluído</string>
+    <string name="note_style_blocks">Blocos</string>
+    <string name="note_style_quote">Citação</string>
+    <string name="note_style_divider">Divisor</string>
+    <string name="note_style_code_block">Bloco de código</string>
 </resources>

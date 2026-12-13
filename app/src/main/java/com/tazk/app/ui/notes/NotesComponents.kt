@@ -44,16 +44,22 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.rounded.BorderColor
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckBox
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.FormatBold
+import androidx.compose.material.icons.rounded.FormatItalic
+import androidx.compose.material.icons.rounded.FormatListNumbered
 import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.material.icons.rounded.FormatStrikethrough
+import androidx.compose.material.icons.rounded.FormatUnderlined
+import androidx.compose.material.icons.rounded.HorizontalRule
 import androidx.compose.material.icons.rounded.IosShare
-import androidx.compose.material.icons.rounded.KeyboardHide
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.MoreVert
@@ -62,6 +68,13 @@ import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.RestoreFromTrash
 import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material.icons.rounded.TaskAlt
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -108,15 +121,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tazk.app.R
 import com.tazk.app.data.local.NoteEntity
-import com.tazk.app.domain.HeadingLevel
-import com.tazk.app.domain.InlineFormat
 import com.tazk.app.domain.MarkdownParser
-import com.tazk.app.domain.RichNoteCodec
-import com.tazk.app.domain.RichNoteState
-import com.tazk.app.domain.RichNoteVisualTransformation
+import com.tazk.app.domain.NoteBlock
+import com.tazk.app.domain.NoteBlockCodec
+import com.tazk.app.domain.NoteBlockType
+import com.tazk.app.domain.NoteBlockVisualTransformation
+import com.tazk.app.domain.NoteInlineFormat
 import com.tazk.app.ui.components.FastBottomSheet
 import com.tazk.app.ui.components.obsidianCard
 import com.tazk.app.ui.theme.TazkColors
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -403,8 +420,14 @@ fun NoteEditorSheet(
     val keyboardController = LocalSoftwareKeyboardController.current
 
     var title by remember(editingNote?.id) { mutableStateOf(editingNote?.title ?: "") }
-    var richState by remember(editingNote?.id) {
-        mutableStateOf(RichNoteCodec.fromMarkdown(editingNote?.content ?: ""))
+    var blocks by remember(editingNote?.id) {
+        mutableStateOf(NoteBlockCodec.fromMarkdown(editingNote?.content ?: ""))
+    }
+    var focusedBlockId by remember(editingNote?.id) {
+        mutableStateOf(blocks.firstOrNull()?.id)
+    }
+    var activeFormats by remember(editingNote?.id) {
+        mutableStateOf<Set<NoteInlineFormat>>(emptySet())
     }
     var tagsInput by remember(editingNote?.id) { mutableStateOf(editingNote?.tags ?: "") }
     var showTagsRow by remember(editingNote?.id) {
@@ -412,18 +435,25 @@ fun NoteEditorSheet(
     }
     var isPinned by remember(editingNote?.id) { mutableStateOf(editingNote?.isPinned ?: false) }
     var isLocked by remember(editingNote?.id) { mutableStateOf(editingNote?.isLocked ?: false) }
-    var isFormattingBarOpen by remember(editingNote?.id) { mutableStateOf(false) }
-    var showHeadingMenu by remember { mutableStateOf(false) }
+    var showTextFormatSheet by remember { mutableStateOf(false) }
+    var showParagraphStyleSheet by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
     var handled by remember(editingNote?.id) { mutableStateOf(false) }
 
-    val undoStack = remember(editingNote?.id) { mutableStateListOf<RichNoteState>() }
-    val redoStack = remember(editingNote?.id) { mutableStateListOf<RichNoteState>() }
+    val undoStack = remember(editingNote?.id) { mutableStateListOf<List<NoteBlock>>() }
+    val redoStack = remember(editingNote?.id) { mutableStateListOf<List<NoteBlock>>() }
 
     val msgExported = stringResource(R.string.msg_note_exported_md)
     val msgExportedPdf = stringResource(R.string.msg_note_exported_pdf)
     val msgExportError = stringResource(R.string.msg_note_export_error)
     val msgAuthUnavailable = stringResource(R.string.note_auth_unavailable)
+
+    val timestampLabel = remember(editingNote?.updatedAtMillis) {
+        val millis = editingNote?.updatedAtMillis ?: System.currentTimeMillis()
+        Instant.ofEpochMilli(millis)
+            .atZone(ZoneId.systemDefault())
+            .format(DateTimeFormatter.ofPattern("d MMM HH:mm", Locale.getDefault()))
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/markdown")
@@ -436,7 +466,7 @@ fun NoteEditorSheet(
                             if (title.isNotBlank()) {
                                 append("# ").append(title.trim()).append("\n\n")
                             }
-                            append(RichNoteCodec.toMarkdown(richState))
+                            append(NoteBlockCodec.toMarkdown(blocks))
                         }
                         context.contentResolver.openOutputStream(uri)?.use { out ->
                             out.write(md.toByteArray(Charsets.UTF_8))
@@ -456,7 +486,7 @@ fun NoteEditorSheet(
                 val ok = withContext(Dispatchers.IO) {
                     runCatching {
                         context.contentResolver.openOutputStream(uri)?.use { out ->
-                            NotePdfExporter.export(title, RichNoteCodec.toMarkdown(richState), out)
+                            NotePdfExporter.export(title, NoteBlockCodec.toMarkdown(blocks), out)
                         } ?: error("Null output stream")
                     }.isSuccess
                 }
@@ -465,34 +495,31 @@ fun NoteEditorSheet(
         }
     }
 
-    fun commitRichState(next: RichNoteState) {
-        if (next.field.text != richState.field.text ||
-            next.spans != richState.spans ||
-            next.headings != richState.headings
-        ) {
+    fun commitBlocks(next: List<NoteBlock>, recordHistory: Boolean = true) {
+        if (recordHistory && next != blocks) {
             if (undoStack.size >= 50) undoStack.removeAt(0)
-            undoStack.add(richState)
+            undoStack.add(blocks)
             redoStack.clear()
         }
-        richState = next
+        blocks = next
     }
 
     fun undo() {
         if (undoStack.isEmpty()) return
-        val previous = undoStack.removeAt(undoStack.lastIndex)
-        redoStack.add(richState)
-        richState = previous
+        val prev = undoStack.removeAt(undoStack.lastIndex)
+        redoStack.add(blocks)
+        blocks = prev
     }
 
     fun redo() {
         if (redoStack.isEmpty()) return
         val next = redoStack.removeAt(redoStack.lastIndex)
-        undoStack.add(richState)
-        richState = next
+        undoStack.add(blocks)
+        blocks = next
     }
 
     fun submitIfValid() {
-        val serialized = RichNoteCodec.toMarkdown(richState)
+        val serialized = NoteBlockCodec.toMarkdown(blocks)
         if (title.isBlank() && serialized.isBlank()) {
             onDismiss()
             return
@@ -508,7 +535,7 @@ fun NoteEditorSheet(
             onDismiss()
             return
         }
-        val serialized = RichNoteCodec.toMarkdown(richState)
+        val serialized = NoteBlockCodec.toMarkdown(blocks)
         val changed = editingNote == null ||
             title.trim() != editingNote.title ||
             serialized != editingNote.content ||
@@ -524,8 +551,45 @@ fun NoteEditorSheet(
     }
 
     val titleFocusRequester = remember { FocusRequester() }
-    val bodyFocusRequester = remember { FocusRequester() }
-    val visualTransformation = remember { RichNoteVisualTransformation { richState } }
+    val blockFocusRequesters = remember(editingNote?.id) { mutableMapOf<Long, FocusRequester>() }
+    var pendingFocusBlockId by remember { mutableStateOf<Long?>(null) }
+
+    LaunchedEffect(pendingFocusBlockId, blocks.size) {
+        val targetId = pendingFocusBlockId ?: return@LaunchedEffect
+        withFrameNanos {}
+        runCatching { blockFocusRequesters[targetId]?.requestFocus() }
+        focusedBlockId = targetId
+        pendingFocusBlockId = null
+    }
+
+    fun currentBlockIndex(): Int {
+        val idx = blocks.indexOfFirst { it.id == focusedBlockId }
+        return if (idx >= 0) idx else blocks.lastIndex.coerceAtLeast(0)
+    }
+
+    fun setFocusedBlockType(type: NoteBlockType) {
+        val idx = currentBlockIndex()
+        val current = blocks.getOrNull(idx) ?: return
+        if (type == NoteBlockType.DIVIDER) {
+            val divider = NoteBlock(id = NoteBlockCodec.nextId(), type = NoteBlockType.DIVIDER)
+            val trailing = NoteBlock(id = NoteBlockCodec.nextId(), type = NoteBlockType.PLAIN)
+            val next = blocks.toMutableList()
+            if (current.field.text.isEmpty() && current.type == NoteBlockType.PLAIN) {
+                next[idx] = divider
+                next.add(idx + 1, trailing)
+            } else {
+                next.add(idx + 1, divider)
+                next.add(idx + 2, trailing)
+            }
+            commitBlocks(next)
+            pendingFocusBlockId = trailing.id
+            return
+        }
+        val nextType = if (current.type == type && type != NoteBlockType.PLAIN) NoteBlockType.PLAIN else type
+        val next = blocks.toMutableList()
+        next[idx] = current.copy(type = nextType, checked = if (nextType == NoteBlockType.CHECKLIST) current.checked else false)
+        commitBlocks(next)
+    }
 
     BackHandler(onBack = ::handleDismiss)
 
@@ -562,6 +626,12 @@ fun NoteEditorSheet(
                             tint = TazkColors.SilverPrimary
                         )
                     }
+
+                    Text(
+                        text = timestampLabel,
+                        color = TazkColors.SilverMuted,
+                        fontSize = 12.sp
+                    )
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { isPinned = !isPinned }) {
@@ -603,7 +673,7 @@ fun NoteEditorSheet(
                                     onClick = {
                                         showMoreMenu = false
                                         handled = true
-                                        onConvertToTask(title, RichNoteCodec.toMarkdown(richState), tagsInput)
+                                        onConvertToTask(title, NoteBlockCodec.toMarkdown(blocks), tagsInput)
                                     }
                                 )
                                 DropdownMenuItem(
@@ -784,276 +854,581 @@ fun NoteEditorSheet(
                     }
                 )
 
-                // Body (Unified single-page WYSIWYG)
-                BasicTextField(
-                    value = richState.field,
-                    onValueChange = { nextField ->
-                        commitRichState(RichNoteCodec.applyTextChange(richState, nextField))
-                    },
-                    textStyle = TextStyle(
-                        color = TazkColors.SilverPrimary,
-                        fontSize = 15.5.sp,
-                        lineHeight = 23.sp
-                    ),
-                    cursorBrush = SolidColor(TazkColors.SilverPrimary),
-                    visualTransformation = visualTransformation,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                // Body (Block-based WYSIWYG with real clickable checkboxes)
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 20.dp, vertical = 6.dp)
-                        .focusRequester(bodyFocusRequester),
-                    decorationBox = { inner ->
-                        Box(modifier = Modifier.fillMaxWidth()) {
-                            if (richState.field.text.isEmpty()) {
-                                Text(
-                                    text = stringResource(R.string.note_content_placeholder),
-                                    color = TazkColors.SilverMuted,
-                                    fontSize = 15.5.sp
+                        .padding(horizontal = 20.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    var numberedIdx = 0
+                    blocks.forEachIndexed { index, block ->
+                        if (block.type == NoteBlockType.NUMBERED) numberedIdx++ else numberedIdx = 0
+                        val currentNumber = numberedIdx
+                        val requester = blockFocusRequesters.getOrPut(block.id) { FocusRequester() }
+
+                        if (block.type == NoteBlockType.DIVIDER) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 8.dp)
+                                    .clickable {
+                                        val next = blocks.toMutableList()
+                                        next.removeAt(index)
+                                        if (next.isEmpty()) next.add(NoteBlock(id = NoteBlockCodec.nextId()))
+                                        commitBlocks(next)
+                                    }
+                            ) {
+                                HorizontalDivider(color = TazkColors.ObsidianBorderActive, thickness = 1.dp)
+                            }
+                        } else {
+                            val blockTextStyle = when (block.type) {
+                                NoteBlockType.H1 -> TextStyle(
+                                    color = TazkColors.SilverPrimary,
+                                    fontSize = 23.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    lineHeight = 30.sp
+                                )
+                                NoteBlockType.H2 -> TextStyle(
+                                    color = TazkColors.SilverPrimary,
+                                    fontSize = 19.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    lineHeight = 26.sp
+                                )
+                                NoteBlockType.H3 -> TextStyle(
+                                    color = TazkColors.SilverPrimary,
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    lineHeight = 24.sp
+                                )
+                                NoteBlockType.QUOTE -> TextStyle(
+                                    color = TazkColors.SilverSecondary,
+                                    fontSize = 15.sp,
+                                    fontStyle = FontStyle.Italic,
+                                    lineHeight = 22.sp
+                                )
+                                NoteBlockType.CODE -> TextStyle(
+                                    color = Color(0xFFE4E4E7),
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 13.5.sp,
+                                    lineHeight = 20.sp
+                                )
+                                else -> TextStyle(
+                                    color = TazkColors.SilverPrimary,
+                                    fontSize = 15.5.sp,
+                                    lineHeight = 23.sp
                                 )
                             }
-                            inner()
+
+                            val visual = remember(block.id) {
+                                NoteBlockVisualTransformation {
+                                    blocks.firstOrNull { it.id == block.id } ?: block
+                                }
+                            }
+
+                            val rowModifier = if (block.type == NoteBlockType.CODE) {
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Color(0xFF141418))
+                                    .padding(12.dp)
+                            } else {
+                                Modifier.fillMaxWidth()
+                            }
+
+                            Row(
+                                modifier = rowModifier,
+                                verticalAlignment = if (block.type == NoteBlockType.CHECKLIST) Alignment.Top else Alignment.Top,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                when (block.type) {
+                                    NoteBlockType.CHECKLIST -> {
+                                        val checkScale by animateFloatAsState(
+                                            targetValue = if (block.checked) 1f else 0.94f,
+                                            animationSpec = spring(
+                                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                                stiffness = Spring.StiffnessMedium
+                                            ),
+                                            label = "noteCheckScale"
+                                        )
+                                        val boxBg by animateColorAsState(
+                                            targetValue = if (block.checked) TazkColors.SilverPrimary else Color.Transparent,
+                                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                                            label = "noteCheckBg"
+                                        )
+                                        val boxBorder by animateColorAsState(
+                                            targetValue = if (block.checked) TazkColors.SilverPrimary else TazkColors.SilverSecondary,
+                                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                                            label = "noteCheckBorder"
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .padding(top = 2.dp)
+                                                .size(19.dp)
+                                                .scale(checkScale)
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(boxBg)
+                                                .border(1.4.dp, boxBorder, RoundedCornerShape(6.dp))
+                                                .clickable {
+                                                    val next = blocks.toMutableList()
+                                                    next[index] = block.copy(checked = !block.checked)
+                                                    commitBlocks(next)
+                                                },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            if (block.checked) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Check,
+                                                    contentDescription = null,
+                                                    tint = TazkColors.AmoledBlack,
+                                                    modifier = Modifier.size(13.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                    NoteBlockType.BULLET -> Text(
+                                        text = "•",
+                                        color = TazkColors.SilverSecondary,
+                                        fontSize = 16.sp,
+                                        modifier = Modifier.padding(top = 1.dp, start = 4.dp)
+                                    )
+                                    NoteBlockType.NUMBERED -> Text(
+                                        text = "$currentNumber.",
+                                        color = TazkColors.SilverSecondary,
+                                        fontSize = 14.5.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        modifier = Modifier.padding(top = 2.dp, start = 2.dp)
+                                    )
+                                    NoteBlockType.QUOTE -> Box(
+                                        modifier = Modifier
+                                            .padding(top = 3.dp)
+                                            .width(3.dp)
+                                            .height(18.dp)
+                                            .clip(RoundedCornerShape(2.dp))
+                                            .background(TazkColors.SilverMuted)
+                                    )
+                                    else -> Unit
+                                }
+
+                                BasicTextField(
+                                    value = block.field,
+                                    onValueChange = { nextField ->
+                                        val oldText = block.field.text
+                                        val newText = nextField.text
+                                        if (block.type != NoteBlockType.CODE && newText.length == oldText.length + 1 && newText.contains('\n') && !oldText.contains('\n')) {
+                                            val withoutNewline = newText.replace("\n", "")
+                                            val cursor = minOf(nextField.selection.start, withoutNewline.length)
+                                            val updatedBlock = NoteBlockCodec.applyTextChange(
+                                                block,
+                                                TextFieldValue(withoutNewline, TextRange((cursor - 1).coerceAtLeast(0))),
+                                                activeFormats
+                                            )
+                                            val split = NoteBlockCodec.splitOnEnter(updatedBlock)
+                                            val next = blocks.toMutableList()
+                                            next.removeAt(index)
+                                            next.addAll(index, split)
+                                            commitBlocks(next)
+                                            pendingFocusBlockId = split.last().id
+                                        } else {
+                                            val updated = NoteBlockCodec.applyTextChange(block, nextField, activeFormats)
+                                            val next = blocks.toMutableList()
+                                            next[index] = updated
+                                            commitBlocks(next, recordHistory = updated.field.text != block.field.text)
+                                        }
+                                    },
+                                    textStyle = blockTextStyle,
+                                    cursorBrush = SolidColor(TazkColors.SilverPrimary),
+                                    visualTransformation = visual,
+                                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .focusRequester(requester)
+                                        .onFocusChanged { focusState ->
+                                            if (focusState.isFocused) {
+                                                focusedBlockId = block.id
+                                            }
+                                        }
+                                        .onPreviewKeyEvent { event ->
+                                            if (event.type == KeyEventType.KeyDown &&
+                                                event.key == Key.Backspace &&
+                                                block.field.text.isEmpty()
+                                            ) {
+                                                if (block.type != NoteBlockType.PLAIN) {
+                                                    val next = blocks.toMutableList()
+                                                    next[index] = block.copy(type = NoteBlockType.PLAIN, checked = false)
+                                                    commitBlocks(next)
+                                                    true
+                                                } else if (index > 0) {
+                                                    val prev = blocks[index - 1]
+                                                    val next = blocks.toMutableList()
+                                                    next.removeAt(index)
+                                                    commitBlocks(next)
+                                                    pendingFocusBlockId = prev.id
+                                                    true
+                                                } else false
+                                            } else false
+                                        },
+                                    decorationBox = { inner ->
+                                        Box(modifier = Modifier.fillMaxWidth()) {
+                                            if (index == 0 && block.field.text.isEmpty() && blocks.size == 1) {
+                                                Text(
+                                                    text = stringResource(R.string.note_content_placeholder),
+                                                    color = TazkColors.SilverMuted,
+                                                    fontSize = 15.5.sp
+                                                )
+                                            }
+                                            inner()
+                                        }
+                                    }
+                                )
+                            }
                         }
                     }
-                )
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
 
-                // Bottom TickTick-style 2-level bar
-                HorizontalDivider(color = TazkColors.ObsidianBorder, thickness = 1.dp)
-                if (!isFormattingBarOpen) {
+                // Floating Liquid Glass Capsule Dock (Graphite Flow style)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
                     Row(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .obsidianCard(shape = RoundedCornerShape(28.dp), elevated = true)
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
+                        IconButton(onClick = { showTextFormatSheet = true }) {
+                            Text(
+                                text = "Aa",
+                                color = if (activeFormats.isNotEmpty()) Color(0xFF60A5FA) else TazkColors.SilverPrimary,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        IconButton(onClick = { setFocusedBlockType(NoteBlockType.CHECKLIST) }) {
+                            val isChecklist = blocks.getOrNull(currentBlockIndex())?.type == NoteBlockType.CHECKLIST
+                            Icon(
+                                imageVector = Icons.Rounded.CheckBox,
+                                contentDescription = stringResource(R.string.note_add_checklist),
+                                tint = if (isChecklist) TazkColors.SilverPrimary else TazkColors.SilverSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        IconButton(onClick = { showParagraphStyleSheet = true }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Tune,
+                                contentDescription = stringResource(R.string.note_sheet_paragraph_style),
+                                tint = TazkColors.SilverPrimary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                         IconButton(onClick = { showTagsRow = !showTagsRow }) {
                             Icon(
                                 imageVector = Icons.Rounded.Tag,
                                 contentDescription = stringResource(R.string.note_toggle_tags),
                                 tint = if (showTagsRow || tagsInput.isNotBlank()) TazkColors.SilverPrimary else TazkColors.SilverSecondary,
-                                modifier = Modifier.size(21.dp)
+                                modifier = Modifier.size(19.dp)
                             )
                         }
-                        IconButton(onClick = {
-                            commitRichState(RichNoteCodec.toggleLinePrefix(richState, "☐ "))
-                        }) {
-                            Icon(
-                                imageVector = Icons.Rounded.CheckBox,
-                                contentDescription = stringResource(R.string.note_add_checklist),
-                                tint = TazkColors.SilverSecondary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        IconButton(onClick = {
-                            isFormattingBarOpen = true
-                        }) {
-                            Text(
-                                text = "A",
-                                color = TazkColors.SilverPrimary,
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                textDecoration = TextDecoration.Underline
-                            )
-                        }
-                        IconButton(
-                            onClick = ::undo,
-                            enabled = undoStack.isNotEmpty()
-                        ) {
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .height(20.dp)
+                                .background(TazkColors.ObsidianBorder)
+                        )
+                        IconButton(onClick = ::undo, enabled = undoStack.isNotEmpty()) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.Undo,
                                 contentDescription = stringResource(R.string.note_undo),
                                 tint = if (undoStack.isNotEmpty()) TazkColors.SilverPrimary else TazkColors.SilverMuted,
-                                modifier = Modifier.size(21.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
-                        IconButton(
-                            onClick = ::redo,
-                            enabled = redoStack.isNotEmpty()
-                        ) {
+                        IconButton(onClick = ::redo, enabled = redoStack.isNotEmpty()) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.Redo,
                                 contentDescription = stringResource(R.string.note_redo),
                                 tint = if (redoStack.isNotEmpty()) TazkColors.SilverPrimary else TazkColors.SilverMuted,
-                                modifier = Modifier.size(21.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.weight(1f))
-                        IconButton(onClick = { keyboardController?.hide() }) {
-                            Icon(
-                                imageVector = Icons.Rounded.KeyboardHide,
-                                contentDescription = stringResource(R.string.note_hide_keyboard),
-                                tint = TazkColors.SilverSecondary,
-                                modifier = Modifier.size(21.dp)
-                            )
-                        }
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(onClick = { isFormattingBarOpen = false }) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                                contentDescription = stringResource(R.string.note_back),
-                                tint = TazkColors.SilverPrimary
-                            )
-                        }
-                        Row(
-                            modifier = Modifier
-                                .weight(1f)
-                                .horizontalScroll(rememberScrollState()),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Box {
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(CircleShape)
-                                        .background(if (showHeadingMenu) TazkColors.ObsidianElevated else Color.Transparent)
-                                        .clickable { showHeadingMenu = true },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "H",
-                                        color = if (showHeadingMenu) Color(0xFF60A5FA) else TazkColors.SilverPrimary,
-                                        fontSize = 17.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                                DropdownMenu(
-                                    expanded = showHeadingMenu,
-                                    onDismissRequest = { showHeadingMenu = false },
-                                    containerColor = TazkColors.ObsidianElevated
-                                ) {
-                                    listOf(
-                                        "H1" to (R.string.note_heading_1 to HeadingLevel.H1),
-                                        "H2" to (R.string.note_heading_2 to HeadingLevel.H2),
-                                        "H3" to (R.string.note_heading_3 to HeadingLevel.H3)
-                                    ).forEach { (badge, pair) ->
-                                        val (labelRes, level) = pair
-                                        DropdownMenuItem(
-                                            text = {
-                                                Row(
-                                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                                    verticalAlignment = Alignment.CenterVertically
-                                                ) {
-                                                    Text(
-                                                        text = badge,
-                                                        color = TazkColors.SilverSecondary,
-                                                        fontSize = 13.sp,
-                                                        fontWeight = FontWeight.SemiBold
-                                                    )
-                                                    Text(
-                                                        text = stringResource(labelRes),
-                                                        color = TazkColors.SilverPrimary,
-                                                        fontSize = 14.sp
-                                                    )
-                                                }
-                                            },
-                                            onClick = {
-                                                showHeadingMenu = false
-                                                commitRichState(RichNoteCodec.toggleHeading(richState, level))
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                            FormatBarButton(
-                                label = "B",
-                                fontWeight = FontWeight.Bold,
-                                active = InlineFormat.BOLD in richState.activeFormats
-                            ) {
-                                commitRichState(RichNoteCodec.toggleInlineFormat(richState, InlineFormat.BOLD))
-                            }
-                            FormatBarButton(
-                                label = "I",
-                                fontStyle = FontStyle.Italic,
-                                active = InlineFormat.ITALIC in richState.activeFormats
-                            ) {
-                                commitRichState(RichNoteCodec.toggleInlineFormat(richState, InlineFormat.ITALIC))
-                            }
-                            FormatBarButton(
-                                label = "S",
-                                textDecoration = TextDecoration.LineThrough,
-                                active = InlineFormat.STRIKE in richState.activeFormats
-                            ) {
-                                commitRichState(RichNoteCodec.toggleInlineFormat(richState, InlineFormat.STRIKE))
-                            }
-                            IconButton(onClick = {
-                                commitRichState(RichNoteCodec.toggleInlineFormat(richState, InlineFormat.CODE))
-                            }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Code,
-                                    contentDescription = "</>",
-                                    tint = if (InlineFormat.CODE in richState.activeFormats) Color(0xFF60A5FA) else TazkColors.SilverPrimary,
-                                    modifier = Modifier.size(19.dp)
-                                )
-                            }
-                            IconButton(onClick = {
-                                commitRichState(RichNoteCodec.toggleLinePrefix(richState, "│ "))
-                            }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.FormatQuote,
-                                    contentDescription = ">",
-                                    tint = TazkColors.SilverPrimary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                            IconButton(onClick = {
-                                commitRichState(RichNoteCodec.toggleLinePrefix(richState, "• "))
-                            }) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.FormatListBulleted,
-                                    contentDescription = "•",
-                                    tint = TazkColors.SilverPrimary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                        IconButton(onClick = { keyboardController?.hide() }) {
-                            Icon(
-                                imageVector = Icons.Rounded.KeyboardHide,
-                                contentDescription = stringResource(R.string.note_hide_keyboard),
-                                tint = TazkColors.SilverSecondary,
-                                modifier = Modifier.size(21.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
                 }
             }
         }
+
+        if (showTextFormatSheet) {
+            val idx = currentBlockIndex()
+            val focusedBlock = blocks.getOrNull(idx)
+            TextFormatSheet(
+                activeFormats = activeFormats,
+                onDismiss = { showTextFormatSheet = false },
+                onToggleFormat = { format ->
+                    if (focusedBlock != null) {
+                        val (updated, nextActive) = NoteBlockCodec.toggleInlineFormat(focusedBlock, format, activeFormats)
+                        activeFormats = nextActive
+                        if (updated != focusedBlock) {
+                            val next = blocks.toMutableList()
+                            next[idx] = updated
+                            commitBlocks(next)
+                        }
+                    }
+                    showTextFormatSheet = false
+                }
+            )
+        }
+
+        if (showParagraphStyleSheet) {
+            val idx = currentBlockIndex()
+            val focusedBlock = blocks.getOrNull(idx)
+            ParagraphStyleSheet(
+                currentBlock = focusedBlock,
+                onDismiss = { showParagraphStyleSheet = false },
+                onSelectType = { type ->
+                    setFocusedBlockType(type)
+                    showParagraphStyleSheet = false
+                },
+                onToggleComplete = {
+                    if (focusedBlock != null && focusedBlock.type == NoteBlockType.CHECKLIST) {
+                        val next = blocks.toMutableList()
+                        next[idx] = focusedBlock.copy(checked = !focusedBlock.checked)
+                        commitBlocks(next)
+                    }
+                    showParagraphStyleSheet = false
+                }
+            )
+        }
 }
 
 @Composable
-private fun FormatBarButton(
+private fun TextFormatSheet(
+    activeFormats: Set<NoteInlineFormat>,
+    onDismiss: () -> Unit,
+    onToggleFormat: (NoteInlineFormat) -> Unit
+) {
+    FastBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.note_sheet_text_format),
+                    color = TazkColors.SilverPrimary,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                IconButton(onClick = onDismiss, modifier = Modifier.size(30.dp)) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = null,
+                        tint = TazkColors.SilverSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            Text(
+                text = stringResource(R.string.note_format_typeface),
+                color = TazkColors.SilverMuted,
+                fontSize = 11.5.sp,
+                modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
+            )
+            listOf(
+                Triple(NoteInlineFormat.BOLD, R.string.note_format_bold, Icons.Rounded.FormatBold),
+                Triple(NoteInlineFormat.ITALIC, R.string.note_format_italic, Icons.Rounded.FormatItalic),
+                Triple(NoteInlineFormat.UNDERLINE, R.string.note_format_underline, Icons.Rounded.FormatUnderlined),
+                Triple(NoteInlineFormat.STRIKE, R.string.note_format_strike, Icons.Rounded.FormatStrikethrough)
+            ).forEach { (fmt, labelRes, icon) ->
+                SheetOptionRow(
+                    label = stringResource(labelRes),
+                    icon = icon,
+                    selected = fmt in activeFormats,
+                    onClick = { onToggleFormat(fmt) }
+                )
+            }
+
+            Text(
+                text = stringResource(R.string.note_format_highlights),
+                color = TazkColors.SilverMuted,
+                fontSize = 11.5.sp,
+                modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
+            )
+            listOf(
+                Triple(NoteInlineFormat.HIGHLIGHT, R.string.note_format_highlight, Icons.Rounded.BorderColor),
+                Triple(NoteInlineFormat.CODE, R.string.note_format_code, Icons.Rounded.Code)
+            ).forEach { (fmt, labelRes, icon) ->
+                SheetOptionRow(
+                    label = stringResource(labelRes),
+                    icon = icon,
+                    selected = fmt in activeFormats,
+                    onClick = { onToggleFormat(fmt) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ParagraphStyleSheet(
+    currentBlock: NoteBlock?,
+    onDismiss: () -> Unit,
+    onSelectType: (NoteBlockType) -> Unit,
+    onToggleComplete: () -> Unit
+) {
+    FastBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.note_sheet_paragraph_style),
+                    color = TazkColors.SilverPrimary,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                IconButton(onClick = onDismiss, modifier = Modifier.size(30.dp)) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = null,
+                        tint = TazkColors.SilverSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            Text(
+                text = stringResource(R.string.note_style_text),
+                color = TazkColors.SilverMuted,
+                fontSize = 11.5.sp,
+                modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
+            )
+            SheetOptionRow(stringResource(R.string.note_style_plain), Icons.Rounded.Tag, currentBlock?.type == NoteBlockType.PLAIN, badge = "Aa") {
+                onSelectType(NoteBlockType.PLAIN)
+            }
+            SheetOptionRow(stringResource(R.string.note_heading_1), Icons.Rounded.Tag, currentBlock?.type == NoteBlockType.H1, badge = "H1") {
+                onSelectType(NoteBlockType.H1)
+            }
+            SheetOptionRow(stringResource(R.string.note_heading_2), Icons.Rounded.Tag, currentBlock?.type == NoteBlockType.H2, badge = "H2") {
+                onSelectType(NoteBlockType.H2)
+            }
+            SheetOptionRow(stringResource(R.string.note_heading_3), Icons.Rounded.Tag, currentBlock?.type == NoteBlockType.H3, badge = "H3") {
+                onSelectType(NoteBlockType.H3)
+            }
+
+            Text(
+                text = stringResource(R.string.note_style_lists),
+                color = TazkColors.SilverMuted,
+                fontSize = 11.5.sp,
+                modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
+            )
+            SheetOptionRow(stringResource(R.string.note_style_bullet), Icons.AutoMirrored.Rounded.FormatListBulleted, currentBlock?.type == NoteBlockType.BULLET) {
+                onSelectType(NoteBlockType.BULLET)
+            }
+            SheetOptionRow(stringResource(R.string.note_style_numbered), Icons.Rounded.FormatListNumbered, currentBlock?.type == NoteBlockType.NUMBERED) {
+                onSelectType(NoteBlockType.NUMBERED)
+            }
+            SheetOptionRow(stringResource(R.string.note_style_checklist), Icons.Rounded.CheckBox, currentBlock?.type == NoteBlockType.CHECKLIST) {
+                onSelectType(NoteBlockType.CHECKLIST)
+            }
+            if (currentBlock?.type == NoteBlockType.CHECKLIST) {
+                SheetOptionRow(stringResource(R.string.note_style_mark_complete), Icons.Rounded.Check, currentBlock.checked) {
+                    onToggleComplete()
+                }
+            }
+
+            Text(
+                text = stringResource(R.string.note_style_blocks),
+                color = TazkColors.SilverMuted,
+                fontSize = 11.5.sp,
+                modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
+            )
+            SheetOptionRow(stringResource(R.string.note_style_quote), Icons.Rounded.FormatQuote, currentBlock?.type == NoteBlockType.QUOTE) {
+                onSelectType(NoteBlockType.QUOTE)
+            }
+            SheetOptionRow(stringResource(R.string.note_style_divider), Icons.Rounded.HorizontalRule, false) {
+                onSelectType(NoteBlockType.DIVIDER)
+            }
+            SheetOptionRow(stringResource(R.string.note_style_code_block), Icons.Rounded.Code, currentBlock?.type == NoteBlockType.CODE) {
+                onSelectType(NoteBlockType.CODE)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SheetOptionRow(
     label: String,
-    fontWeight: FontWeight = FontWeight.SemiBold,
-    fontStyle: FontStyle = FontStyle.Normal,
-    textDecoration: TextDecoration = TextDecoration.None,
-    active: Boolean = false,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    selected: Boolean,
+    badge: String? = null,
     onClick: () -> Unit
 ) {
-    Box(
+    Row(
         modifier = Modifier
-            .size(36.dp)
-            .clip(CircleShape)
-            .background(if (active) TazkColors.ObsidianElevated else Color.Transparent)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (selected) TazkColors.ObsidianElevated else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(
-            text = label,
-            color = if (active) Color(0xFF60A5FA) else TazkColors.SilverPrimary,
-            fontSize = 16.sp,
-            fontWeight = fontWeight,
-            fontStyle = fontStyle,
-            textDecoration = textDecoration
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (badge != null) {
+                Text(
+                    text = badge,
+                    color = TazkColors.SilverSecondary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.width(22.dp)
+                )
+            } else {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (selected) TazkColors.SilverPrimary else TazkColors.SilverSecondary,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+            Text(
+                text = label,
+                color = TazkColors.SilverPrimary,
+                fontSize = 14.5.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+            )
+        }
+        if (selected) {
+            Icon(
+                imageVector = Icons.Rounded.Check,
+                contentDescription = null,
+                tint = TazkColors.SilverPrimary,
+                modifier = Modifier.size(16.dp)
+            )
+        }
     }
 }
 

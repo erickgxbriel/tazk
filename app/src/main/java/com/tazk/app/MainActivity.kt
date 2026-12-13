@@ -349,10 +349,10 @@ private fun TazkRootScreen(
 
         AnimatedVisibility(
             visible = tasksUiState.isNoteSheetOpen,
-            enter = slideInVertically(animationSpec = tween(200, easing = FastOutSlowInEasing)) { it / 8 } +
-                fadeIn(animationSpec = tween(180)),
-            exit = slideOutVertically(animationSpec = tween(160, easing = FastOutSlowInEasing)) { it / 8 } +
-                fadeOut(animationSpec = tween(140))
+            enter = slideInHorizontally(animationSpec = tween(240, easing = FastOutSlowInEasing)) { it / 3 } +
+                fadeIn(animationSpec = tween(200, easing = FastOutSlowInEasing)),
+            exit = slideOutHorizontally(animationSpec = tween(190, easing = FastOutSlowInEasing)) { it / 3 } +
+                fadeOut(animationSpec = tween(160, easing = FastOutSlowInEasing))
         ) {
             NoteEditorSheet(
                 editingNote = tasksUiState.editingNote,

@@ -240,7 +240,7 @@
     <string name="note_export_md">Export .md</string>
     <string name="note_pin">Pin note</string>
     <string name="note_unpin">Unpin note</string>
-    <string name="note_tags_placeholder">Comma-separated tags (e.g. dev, ideas)</string>
+    <string name="note_tags_placeholder">Comma-separated tags</string>
     <string name="msg_note_converted_task">Note converted to task</string>
     <string name="msg_note_exported_md">Note exported as .md</string>
     <string name="msg_note_export_error">Could not export note</string>
@@ -298,4 +298,25 @@
     <string name="action_empty_trash">Empty</string>
     <string name="msg_note_restored">Note restored</string>
     <string name="cd_notes_grid_toggle">Toggle grid or list</string>
+    <string name="note_sheet_text_format">Text format</string>
+    <string name="note_sheet_paragraph_style">Paragraph style</string>
+    <string name="note_format_typeface">Typeface</string>
+    <string name="note_format_highlights">Highlights &amp; code</string>
+    <string name="note_format_bold">Bold</string>
+    <string name="note_format_italic">Italic</string>
+    <string name="note_format_underline">Underline</string>
+    <string name="note_format_strike">Strikethrough</string>
+    <string name="note_format_highlight">Highlight</string>
+    <string name="note_format_code">Inline code</string>
+    <string name="note_style_text">Text</string>
+    <string name="note_style_plain">Plain text</string>
+    <string name="note_style_lists">Lists</string>
+    <string name="note_style_bullet">Bulleted list</string>
+    <string name="note_style_numbered">Numbered list</string>
+    <string name="note_style_checklist">Checklist</string>
+    <string name="note_style_mark_complete">Mark complete</string>
+    <string name="note_style_blocks">Blocks</string>
+    <string name="note_style_quote">Quote</string>
+    <string name="note_style_divider">Divider</string>
+    <string name="note_style_code_block">Code block</string>
 </resources>

@@ -240,7 +240,7 @@
     <string name="note_export_md">Exportar .md</string>
     <string name="note_pin">Fijar nota</string>
     <string name="note_unpin">Desfijar nota</string>
-    <string name="note_tags_placeholder">Etiquetas separadas por coma (ej. dev, ideas)</string>
+    <string name="note_tags_placeholder">Etiquetas separadas por coma</string>
     <string name="msg_note_converted_task">Nota convertida en tarea</string>
     <string name="msg_note_exported_md">Nota exportada en .md</string>
     <string name="msg_note_export_error">No se pudo exportar la nota</string>
@@ -298,4 +298,25 @@
     <string name="action_empty_trash">Vaciar</string>
     <string name="msg_note_restored">Nota restaurada</string>
     <string name="cd_notes_grid_toggle">Alternar cuadrícula o lista</string>
+    <string name="note_sheet_text_format">Formato de texto</string>
+    <string name="note_sheet_paragraph_style">Estilo de párrafo</string>
+    <string name="note_format_typeface">Tipografía</string>
+    <string name="note_format_highlights">Resaltados y código</string>
+    <string name="note_format_bold">Negrita</string>
+    <string name="note_format_italic">Cursiva</string>
+    <string name="note_format_underline">Subrayado</string>
+    <string name="note_format_strike">Tachado</string>
+    <string name="note_format_highlight">Resaltado</string>
+    <string name="note_format_code">Código inline</string>
+    <string name="note_style_text">Texto</string>
+    <string name="note_style_plain">Texto normal</string>
+    <string name="note_style_lists">Listas</string>
+    <string name="note_style_bullet">Lista con viñetas</string>
+    <string name="note_style_numbered">Lista numerada</string>
+    <string name="note_style_checklist">Checklist</string>
+    <string name="note_style_mark_complete">Marcar completado</string>
+    <string name="note_style_blocks">Bloques</string>
+    <string name="note_style_quote">Cita</string>
+    <string name="note_style_divider">Separador</string>
+    <string name="note_style_code_block">Bloque de código</string>
 </resources>

@@ -157,15 +157,8 @@ object MarkdownParser {
         return lines.joinToString("\n")
     }
 
-    fun previewSnippet(markdown: String, maxChars: Int = 140): String {
-        val plain = RichNoteCodec.fromMarkdown(markdown).field.text
-        val cleaned = plain
-            .lineSequence()
-            .map { it.trim() }
-            .filter { it.isNotBlank() && !it.startsWith("```") }
-            .joinToString(" · ")
-        return if (cleaned.length <= maxChars) cleaned else cleaned.take(maxChars).trimEnd() + "…"
-    }
+    fun previewSnippet(markdown: String, maxChars: Int = 140): String =
+        NoteBlockCodec.toPlainSnippet(markdown, maxChars)
 
     fun transformForEditor(raw: String): TransformedText {
         val origToTrans = IntArray(raw.length + 1)
