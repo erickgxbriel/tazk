@@ -101,6 +101,8 @@ data class NoteEntity(
     val content: String = "",
     val tags: String = "",
     val isPinned: Boolean = false,
+    val isLocked: Boolean = false,
+    val deletedAtMillis: Long? = null,
     val createdAtMillis: Long = System.currentTimeMillis(),
     val updatedAtMillis: Long = System.currentTimeMillis()
 ) {

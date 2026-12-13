@@ -54,8 +54,12 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.KeyboardHide
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.RestoreFromTrash
 import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material3.DropdownMenu
@@ -110,6 +114,7 @@ import com.tazk.app.domain.MarkdownParser
 import com.tazk.app.domain.RichNoteCodec
 import com.tazk.app.domain.RichNoteState
 import com.tazk.app.domain.RichNoteVisualTransformation
+import com.tazk.app.ui.components.FastBottomSheet
 import com.tazk.app.ui.components.obsidianCard
 import com.tazk.app.ui.theme.TazkColors
 import kotlinx.coroutines.Dispatchers
@@ -320,19 +325,39 @@ fun NoteCard(
                     modifier = Modifier.weight(1f)
                 )
             }
-            if (note.isPinned && !selectionMode) {
-                Icon(
-                    imageVector = Icons.Rounded.PushPin,
-                    contentDescription = stringResource(R.string.note_pin),
-                    tint = TazkColors.SilverPrimary,
-                    modifier = Modifier
-                        .size(16.dp)
-                        .clickable(onClick = onTogglePin)
-                )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (note.isLocked) {
+                    Icon(
+                        imageVector = Icons.Rounded.Lock,
+                        contentDescription = stringResource(R.string.note_lock),
+                        tint = TazkColors.SilverSecondary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+                if (note.isPinned && !selectionMode) {
+                    Icon(
+                        imageVector = Icons.Rounded.PushPin,
+                        contentDescription = stringResource(R.string.note_pin),
+                        tint = TazkColors.SilverPrimary,
+                        modifier = Modifier
+                            .size(16.dp)
+                            .clickable(onClick = onTogglePin)
+                    )
+                }
             }
         }
 
-        if (snippet.isNotBlank()) {
+        if (note.isLocked) {
+            Text(
+                text = stringResource(R.string.note_locked_preview),
+                color = TazkColors.SilverMuted,
+                fontSize = 12.5.sp,
+                fontStyle = FontStyle.Italic
+            )
+        } else if (snippet.isNotBlank()) {
             Text(
                 text = snippet,
                 color = TazkColors.SilverSecondary,
@@ -367,7 +392,7 @@ fun NoteCard(
 fun NoteEditorSheet(
     editingNote: NoteEntity?,
     onDismiss: () -> Unit,
-    onSave: (title: String, content: String, tagsRaw: String, isPinned: Boolean) -> Unit,
+    onSave: (title: String, content: String, tagsRaw: String, isPinned: Boolean, isLocked: Boolean) -> Unit,
     onDelete: (NoteEntity) -> Unit,
     onToggleChecklistLine: (NoteEntity, Int) -> Unit,
     onConvertToTask: (title: String, content: String, tagsRaw: String) -> Unit,
@@ -386,6 +411,7 @@ fun NoteEditorSheet(
         mutableStateOf(!editingNote?.tags.isNullOrBlank())
     }
     var isPinned by remember(editingNote?.id) { mutableStateOf(editingNote?.isPinned ?: false) }
+    var isLocked by remember(editingNote?.id) { mutableStateOf(editingNote?.isLocked ?: false) }
     var isFormattingBarOpen by remember(editingNote?.id) { mutableStateOf(false) }
     var showHeadingMenu by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
@@ -395,7 +421,9 @@ fun NoteEditorSheet(
     val redoStack = remember(editingNote?.id) { mutableStateListOf<RichNoteState>() }
 
     val msgExported = stringResource(R.string.msg_note_exported_md)
+    val msgExportedPdf = stringResource(R.string.msg_note_exported_pdf)
     val msgExportError = stringResource(R.string.msg_note_export_error)
+    val msgAuthUnavailable = stringResource(R.string.note_auth_unavailable)
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/markdown")
@@ -416,6 +444,23 @@ fun NoteEditorSheet(
                     }.isSuccess
                 }
                 onShowMessage(if (ok) msgExported else msgExportError)
+            }
+        }
+    }
+
+    val pdfExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openOutputStream(uri)?.use { out ->
+                            NotePdfExporter.export(title, RichNoteCodec.toMarkdown(richState), out)
+                        } ?: error("Null output stream")
+                    }.isSuccess
+                }
+                onShowMessage(if (ok) msgExportedPdf else msgExportError)
             }
         }
     }
@@ -454,7 +499,7 @@ fun NoteEditorSheet(
         }
         handled = true
         keyboardController?.hide()
-        onSave(title, serialized, tagsInput, isPinned)
+        onSave(title, serialized, tagsInput, isPinned, isLocked)
     }
 
     fun handleDismiss() {
@@ -468,7 +513,8 @@ fun NoteEditorSheet(
             title.trim() != editingNote.title ||
             serialized != editingNote.content ||
             tagsInput.trim() != editingNote.tags ||
-            isPinned != editingNote.isPinned
+            isPinned != editingNote.isPinned ||
+            isLocked != editingNote.isLocked
         if (changed && (title.isNotBlank() || serialized.isNotBlank())) {
             submitIfValid()
         } else {
@@ -582,6 +628,54 @@ fun NoteEditorSheet(
                                             .replace(Regex("[^a-zA-Z0-9._-]+"), "-")
                                             .lowercase()
                                         exportLauncher.launch("$safeName.md")
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = stringResource(R.string.note_export_pdf),
+                                            color = TazkColors.SilverPrimary,
+                                            fontSize = 14.sp
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.PictureAsPdf,
+                                            contentDescription = null,
+                                            tint = TazkColors.SilverPrimary
+                                        )
+                                    },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        val safeName = title.trim()
+                                            .ifEmpty { "tazk-note" }
+                                            .replace(Regex("[^a-zA-Z0-9._-]+"), "-")
+                                            .lowercase()
+                                        pdfExportLauncher.launch("$safeName.pdf")
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = stringResource(if (isLocked) R.string.note_unlock else R.string.note_lock),
+                                            color = TazkColors.SilverPrimary,
+                                            fontSize = 14.sp
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = if (isLocked) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
+                                            contentDescription = null,
+                                            tint = TazkColors.SilverPrimary
+                                        )
+                                    },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        if (!isLocked && !NoteBiometricHelper.canAuthenticate(context)) {
+                                            onShowMessage(msgAuthUnavailable)
+                                        } else {
+                                            isLocked = !isLocked
+                                        }
                                     }
                                 )
                                 if (editingNote != null) {
@@ -960,5 +1054,114 @@ private fun FormatBarButton(
             fontStyle = fontStyle,
             textDecoration = textDecoration
         )
+    }
+}
+
+@Composable
+fun NotesTrashSheet(
+    trashedNotes: List<NoteEntity>,
+    onDismiss: () -> Unit,
+    onRestore: (NoteEntity) -> Unit,
+    onDeleteForever: (NoteEntity) -> Unit,
+    onEmptyTrash: () -> Unit
+) {
+    FastBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.notes_trash_title, trashedNotes.size),
+                    color = TazkColors.SilverPrimary,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                if (trashedNotes.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.action_empty_trash),
+                        color = TazkColors.PriorityHigh,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(onClick = onEmptyTrash)
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            Text(
+                text = stringResource(R.string.notes_trash_hint),
+                color = TazkColors.SilverMuted,
+                fontSize = 11.5.sp
+            )
+
+            if (trashedNotes.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.notes_trash_empty),
+                    color = TazkColors.SilverSecondary,
+                    fontSize = 13.5.sp,
+                    modifier = Modifier.padding(vertical = 16.dp)
+                )
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    trashedNotes.forEach { note ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .obsidianCard(shape = RoundedCornerShape(14.dp))
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = note.title.ifBlank { stringResource(R.string.note_title_placeholder) },
+                                color = TazkColors.SilverPrimary,
+                                fontSize = 14.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(
+                                    onClick = { onRestore(note) },
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.RestoreFromTrash,
+                                        contentDescription = stringResource(R.string.action_restore),
+                                        tint = TazkColors.SilverPrimary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { onDeleteForever(note) },
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.DeleteOutline,
+                                        contentDescription = stringResource(R.string.action_delete),
+                                        tint = TazkColors.PriorityHigh,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }

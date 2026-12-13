@@ -23,7 +23,7 @@ class BackupManagerTest {
     @Test
     fun `json export and import preserves all entities and nullable fields`() {
         val original = BackupSnapshot(
-            version = 6,
+            version = 7,
             exportedAtMillis = 123456789L,
             tasks = listOf(
                 TaskEntity(
@@ -67,6 +67,8 @@ class BackupManagerTest {
                     content = "# Ideias\n- [ ] Exportar em .md",
                     tags = "dev,tazk",
                     isPinned = true,
+                    isLocked = true,
+                    deletedAtMillis = null,
                     createdAtMillis = 7000L,
                     updatedAtMillis = 8000L
                 )

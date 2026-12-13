@@ -54,6 +54,7 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -62,6 +63,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -127,6 +129,9 @@ import com.tazk.app.ui.components.FastBottomSheet
 import com.tazk.app.ui.components.LiquidGlassSegmentedControl
 import com.tazk.app.ui.components.TopHeaderBar
 import com.tazk.app.ui.components.obsidianCard
+import com.tazk.app.ui.notes.NoteBiometricHelper
+import com.tazk.app.ui.notes.NoteCard
+import com.tazk.app.ui.notes.NotesTrashSheet
 import com.tazk.app.ui.notes.SwipeableNoteCard
 import com.tazk.app.ui.theme.TazkColors
 import dev.chrisbanes.haze.HazeState
@@ -141,6 +146,8 @@ fun TasksScreen(
     viewModel: TasksViewModel,
     userName: String,
     hazeState: HazeState,
+    notesGridEnabled: Boolean = false,
+    onToggleNotesGrid: () -> Unit = {},
     onFocusTask: (Long) -> Unit,
     onOpenSearch: () -> Unit = {},
     onOpenStats: () -> Unit,
@@ -149,13 +156,18 @@ fun TasksScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val msgCompleted = stringResource(R.string.msg_task_completed)
     val msgPostponed = stringResource(R.string.msg_task_postponed)
     val msgConvertedToNote = stringResource(R.string.msg_task_converted_note)
     val msgNoteDeleted = stringResource(R.string.msg_note_deleted)
     val msgNotesDeletedFmt = stringResource(R.string.msg_notes_deleted_fmt)
+    val msgNoteRestored = stringResource(R.string.msg_note_restored)
+    val noteAuthTitle = stringResource(R.string.note_auth_title)
+    val noteAuthSubtitle = stringResource(R.string.note_auth_subtitle)
     var selectedNoteIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    var showNotesTrashSheet by remember { mutableStateOf(false) }
     LaunchedEffect(state.selectedFilter) {
         if (state.selectedFilter != TaskFilter.NOTES) {
             selectedNoteIds = emptySet()
@@ -479,12 +491,113 @@ fun TasksScreen(
                             }
                         }
 
+                        if (state.notes.isNotEmpty() || state.trashedNotes.isNotEmpty()) {
+                            item("notes_controls_bar") {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    if (state.trashedNotes.isNotEmpty()) {
+                                        Row(
+                                            modifier = Modifier
+                                                .obsidianCard(shape = RoundedCornerShape(14.dp))
+                                                .clickable { showNotesTrashSheet = true }
+                                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.DeleteOutline,
+                                                contentDescription = null,
+                                                tint = TazkColors.SilverSecondary,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Text(
+                                                text = stringResource(R.string.notes_trash_title, state.trashedNotes.size),
+                                                color = TazkColors.SilverSecondary,
+                                                fontSize = 11.5.sp
+                                            )
+                                        }
+                                    } else {
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                    }
+
+                                    IconButton(
+                                        onClick = onToggleNotesGrid,
+                                        modifier = Modifier.size(32.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (notesGridEnabled) Icons.Rounded.ViewAgenda else Icons.Rounded.GridView,
+                                            contentDescription = stringResource(R.string.cd_notes_grid_toggle),
+                                            tint = TazkColors.SilverSecondary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
                         if (state.notes.isEmpty()) {
                             item("empty_notes") {
                                 TasksEmptyState(
                                     title = stringResource(R.string.empty_notes_title),
                                     subtitle = stringResource(R.string.empty_notes_subtitle)
                                 )
+                            }
+                        } else if (notesGridEnabled) {
+                            val selectionMode = selectedNoteIds.isNotEmpty()
+                            items(state.notes.chunked(2), key = { "grid_row_${it.first().id}" }) { pair ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .animateItem(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    pair.forEach { note ->
+                                        val isSelected = note.id in selectedNoteIds
+                                        NoteCard(
+                                            note = note,
+                                            selected = isSelected,
+                                            selectionMode = selectionMode,
+                                            modifier = Modifier.weight(1f),
+                                            onClick = {
+                                                if (selectionMode) {
+                                                    selectedNoteIds = if (isSelected) {
+                                                        selectedNoteIds - note.id
+                                                    } else {
+                                                        selectedNoteIds + note.id
+                                                    }
+                                                } else if (note.isLocked) {
+                                                    NoteBiometricHelper.authenticate(
+                                                        context = context,
+                                                        title = noteAuthTitle,
+                                                        subtitle = noteAuthSubtitle,
+                                                        onSuccess = { viewModel.openEditNote(note) },
+                                                        onError = {}
+                                                    )
+                                                } else {
+                                                    viewModel.openEditNote(note)
+                                                }
+                                            },
+                                            onLongClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                selectedNoteIds = if (isSelected) {
+                                                    selectedNoteIds - note.id
+                                                } else {
+                                                    selectedNoteIds + note.id
+                                                }
+                                            },
+                                            onTogglePin = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                viewModel.togglePinNote(note)
+                                            }
+                                        )
+                                    }
+                                    if (pair.size == 1) {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                    }
+                                }
                             }
                         } else {
                             val selectionMode = selectedNoteIds.isNotEmpty()
@@ -502,6 +615,14 @@ fun TasksScreen(
                                             } else {
                                                 selectedNoteIds + note.id
                                             }
+                                        } else if (note.isLocked) {
+                                            NoteBiometricHelper.authenticate(
+                                                context = context,
+                                                title = noteAuthTitle,
+                                                subtitle = noteAuthSubtitle,
+                                                onSuccess = { viewModel.openEditNote(note) },
+                                                onError = {}
+                                            )
                                         } else {
                                             viewModel.openEditNote(note)
                                         }
@@ -521,7 +642,7 @@ fun TasksScreen(
                                     onDelete = {
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         viewModel.deleteNote(note)
-                                        onShowMessage(msgNoteDeleted) { viewModel.restoreNote(note) }
+                                        onShowMessage(msgNoteDeleted) { viewModel.restoreFromTrash(note) }
                                     }
                                 )
                             }
@@ -579,6 +700,22 @@ fun TasksScreen(
                 onDelete = { filter ->
                     viewModel.deleteSmartFilter(filter)
                     viewModel.dismissSmartFilterEditor()
+                }
+            )
+        }
+
+        if (showNotesTrashSheet) {
+            NotesTrashSheet(
+                trashedNotes = state.trashedNotes,
+                onDismiss = { showNotesTrashSheet = false },
+                onRestore = { note ->
+                    viewModel.restoreFromTrash(note)
+                    onShowMessage(msgNoteRestored, null)
+                },
+                onDeleteForever = { note -> viewModel.permanentlyDeleteNote(note) },
+                onEmptyTrash = {
+                    viewModel.emptyNoteTrash()
+                    showNotesTrashSheet = false
                 }
             )
         }

@@ -95,14 +95,29 @@ interface TaskDao {
 
 @Dao
 interface NoteDao {
-    @Query("SELECT * FROM notes ORDER BY isPinned DESC, updatedAtMillis DESC")
+    @Query("SELECT * FROM notes WHERE deletedAtMillis IS NULL ORDER BY isPinned DESC, updatedAtMillis DESC")
     fun observeNotes(): Flow<List<NoteEntity>>
+
+    @Query("SELECT * FROM notes WHERE deletedAtMillis IS NOT NULL ORDER BY deletedAtMillis DESC")
+    fun observeTrashedNotes(): Flow<List<NoteEntity>>
 
     @Query("SELECT * FROM notes ORDER BY id ASC")
     suspend fun getAllNotesOnce(): List<NoteEntity>
 
     @Query("SELECT * FROM notes WHERE id = :noteId LIMIT 1")
     suspend fun getNoteById(noteId: Long): NoteEntity?
+
+    @Query("UPDATE notes SET deletedAtMillis = :deletedAtMillis WHERE id = :noteId")
+    suspend fun softDelete(noteId: Long, deletedAtMillis: Long)
+
+    @Query("UPDATE notes SET deletedAtMillis = NULL WHERE id = :noteId")
+    suspend fun restore(noteId: Long)
+
+    @Query("DELETE FROM notes WHERE deletedAtMillis IS NOT NULL AND deletedAtMillis < :cutoffMillis")
+    suspend fun purgeExpiredTrash(cutoffMillis: Long)
+
+    @Query("DELETE FROM notes WHERE deletedAtMillis IS NOT NULL")
+    suspend fun emptyTrash()
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(note: NoteEntity): Long

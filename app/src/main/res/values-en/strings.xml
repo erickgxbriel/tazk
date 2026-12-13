@@ -283,4 +283,19 @@
     <string name="smart_filter_window_7d">Next 7 days</string>
     <string name="smart_filter_window_overdue">Overdue</string>
     <string name="task_pomodoro_goal_label">Pomodoros</string>
+    <string name="note_export_pdf">Export PDF</string>
+    <string name="msg_note_exported_pdf">Note exported as PDF</string>
+    <string name="note_lock">Lock note</string>
+    <string name="note_unlock">Unlock note</string>
+    <string name="note_locked_preview">Locked private note</string>
+    <string name="note_auth_title">Private note</string>
+    <string name="note_auth_subtitle">Verify fingerprint or PIN to open</string>
+    <string name="note_auth_unavailable">Set up fingerprint or PIN on device to lock notes</string>
+    <string name="notes_trash_title">Trash (%d)</string>
+    <string name="notes_trash_empty">Trash is empty</string>
+    <string name="notes_trash_hint">Deleted notes are removed after 30 days.</string>
+    <string name="action_restore">Restore</string>
+    <string name="action_empty_trash">Empty</string>
+    <string name="msg_note_restored">Note restored</string>
+    <string name="cd_notes_grid_toggle">Toggle grid or list</string>
 </resources>

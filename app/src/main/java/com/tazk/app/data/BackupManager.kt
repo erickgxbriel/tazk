@@ -16,7 +16,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 data class BackupSnapshot(
-    val version: Int = 6,
+    val version: Int = 7,
     val exportedAtMillis: Long = System.currentTimeMillis(),
     val tasks: List<TaskEntity>,
     val subtasks: List<SubtaskEntity> = emptyList(),
@@ -75,6 +75,8 @@ object BackupManager {
                         put("content", n.content)
                         put("tags", n.tags)
                         put("isPinned", n.isPinned)
+                        put("isLocked", n.isLocked)
+                        put("deletedAtMillis", n.deletedAtMillis ?: JSONObject.NULL)
                         put("createdAtMillis", n.createdAtMillis)
                         put("updatedAtMillis", n.updatedAtMillis)
                     })
@@ -197,6 +199,8 @@ object BackupManager {
                         content = o.optString("content", ""),
                         tags = o.optString("tags", ""),
                         isPinned = o.optBoolean("isPinned", false),
+                        isLocked = o.optBoolean("isLocked", false),
+                        deletedAtMillis = o.optNullableLong("deletedAtMillis"),
                         createdAtMillis = o.optLong("createdAtMillis", System.currentTimeMillis()),
                         updatedAtMillis = o.optLong("updatedAtMillis", System.currentTimeMillis())
                     )

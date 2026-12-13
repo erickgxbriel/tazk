@@ -61,6 +61,7 @@ import com.tazk.app.ui.focus.FocusScreen
 import com.tazk.app.ui.focus.FocusViewModel
 import com.tazk.app.ui.habits.HabitsScreen
 import com.tazk.app.ui.habits.HabitsViewModel
+import com.tazk.app.ui.notes.NoteBiometricHelper
 import com.tazk.app.ui.notes.NoteEditorSheet
 import com.tazk.app.ui.search.GlobalSearchSheet
 import com.tazk.app.ui.settings.SettingsSheet
@@ -133,7 +134,8 @@ private fun TazkRootScreen(
     launchCommandState: StateFlow<LaunchCommand?>,
     onConsumeLaunchCommand: () -> Unit
 ) {
-    val container = (LocalContext.current.applicationContext as TazkApplication).container
+    val currentContext = LocalContext.current
+    val container = (currentContext.applicationContext as TazkApplication).container
 
     val tasksViewModel: TasksViewModel = viewModel(
         factory = TasksViewModel.Factory(container.repository, container.taskReminderScheduler)
@@ -178,6 +180,9 @@ private fun TazkRootScreen(
     val scope = rememberCoroutineScope()
     val undoLabel = stringResource(R.string.action_undo)
     val msgConvertedToTask = stringResource(R.string.msg_note_converted_task)
+    val noteAuthTitle = stringResource(R.string.note_auth_title)
+    val noteAuthSubtitle = stringResource(R.string.note_auth_subtitle)
+    val notesGridEnabled by container.userPreferences.notesGridEnabled.collectAsState()
     val tasksUiState by tasksViewModel.uiState.collectAsState()
 
     fun showMessage(message: String, undoAction: (() -> Unit)? = null) {
@@ -246,6 +251,8 @@ private fun TazkRootScreen(
                     viewModel = tasksViewModel,
                     userName = userName,
                     hazeState = hazeState,
+                    notesGridEnabled = notesGridEnabled,
+                    onToggleNotesGrid = { container.userPreferences.setNotesGridEnabled(!notesGridEnabled) },
                     onFocusTask = { taskId ->
                         focusViewModel.linkTaskById(taskId)
                         selectedTab = TazkTab.FOCUS
@@ -373,8 +380,18 @@ private fun TazkRootScreen(
             onSelectNote = { note ->
                 showSearchSheet = false
                 tasksViewModel.selectFilter(TaskFilter.NOTES)
-                tasksViewModel.openEditNote(note)
                 selectedTab = TazkTab.TASKS
+                if (note.isLocked) {
+                    NoteBiometricHelper.authenticate(
+                        context = currentContext,
+                        title = noteAuthTitle,
+                        subtitle = noteAuthSubtitle,
+                        onSuccess = { tasksViewModel.openEditNote(note) },
+                        onError = {}
+                    )
+                } else {
+                    tasksViewModel.openEditNote(note)
+                }
             },
             onSelectHabit = {
                 showSearchSheet = false

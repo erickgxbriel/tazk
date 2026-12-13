@@ -47,6 +47,7 @@ data class TasksUiState(
     val completedTasks: List<TaskEntity> = emptyList(),
     val subtasksByTaskId: Map<Long, List<SubtaskEntity>> = emptyMap(),
     val notes: List<NoteEntity> = emptyList(),
+    val trashedNotes: List<NoteEntity> = emptyList(),
     val isSheetOpen: Boolean = false,
     val editingTask: TaskEntity? = null,
     val defaultDueEpochDayForNew: Long? = null,
@@ -71,6 +72,12 @@ class TasksViewModel(
     private val todayEpochDay: Long
         get() = LocalDate.now().toEpochDay()
 
+    init {
+        viewModelScope.launch {
+            repository.purgeExpiredNoteTrash()
+        }
+    }
+
     val uiState: StateFlow<TasksUiState> = combine(
         combine(selectedFilter, selectedTag, selectedSmartFilterId) { filter, tag, smartId ->
             Triple(filter, tag, smartId)
@@ -82,9 +89,10 @@ class TasksViewModel(
             repository.observeCompletedTasks(),
             repository.observeAllSubtasks(),
             repository.observeNotes(),
+            repository.observeTrashedNotes(),
             repository.observeSmartFilters()
-        ) { allActive, completed, allSubtasks, allNotes, allSmartFilters ->
-            listOf(allActive, completed, allSubtasks, allNotes, allSmartFilters)
+        ) { flows ->
+            flows.toList()
         },
         combine(sheetState, noteSheetState, smartFilterSheetState, customDefaultDueEpochDay) { sheet, noteSheet, sfSheet, customDue ->
             listOf(sheet, noteSheet, sfSheet, customDue)
@@ -99,7 +107,9 @@ class TasksViewModel(
         @Suppress("UNCHECKED_CAST")
         val allNotes = combinedLists[3] as List<NoteEntity>
         @Suppress("UNCHECKED_CAST")
-        val smartFilters = combinedLists[4] as List<SmartFilterEntity>
+        val trashedNotes = combinedLists[4] as List<NoteEntity>
+        @Suppress("UNCHECKED_CAST")
+        val smartFilters = combinedLists[5] as List<SmartFilterEntity>
         val sheetPair = uiSheetState[0] as Pair<*, *>
         val isOpen = sheetPair.first as Boolean
         val editing = sheetPair.second as TaskEntity?
@@ -154,6 +164,7 @@ class TasksViewModel(
             completedTasks = completed,
             subtasksByTaskId = allSubtasks.groupBy { it.taskId },
             notes = filteredNotes,
+            trashedNotes = trashedNotes,
             isSheetOpen = isOpen,
             editingTask = editing,
             defaultDueEpochDayForNew = customDue ?: if (filter == TaskFilter.TODAY) today else null,
@@ -403,7 +414,8 @@ class TasksViewModel(
         title: String,
         content: String,
         tagsRaw: String,
-        isPinned: Boolean
+        isPinned: Boolean,
+        isLocked: Boolean = false
     ) {
         val finalTitle = title.trim().ifEmpty {
             content.lineSequence().firstOrNull { it.isNotBlank() }
@@ -426,12 +438,14 @@ class TasksViewModel(
                 title = finalTitle,
                 content = content,
                 tags = normalizedTags,
-                isPinned = isPinned
+                isPinned = isPinned,
+                isLocked = isLocked
             ) ?: NoteEntity(
                 title = finalTitle,
                 content = content,
                 tags = normalizedTags,
-                isPinned = isPinned
+                isPinned = isPinned,
+                isLocked = isLocked
             )
             repository.saveNote(entity)
             dismissNoteSheet()
@@ -458,7 +472,7 @@ class TasksViewModel(
 
     fun deleteNote(note: NoteEntity) {
         viewModelScope.launch {
-            repository.deleteNote(note)
+            repository.softDeleteNote(note.id)
             if (noteSheetState.value.second?.id == note.id) {
                 dismissNoteSheet()
             }
@@ -468,7 +482,25 @@ class TasksViewModel(
     fun deleteNotes(notes: List<NoteEntity>) {
         if (notes.isEmpty()) return
         viewModelScope.launch {
-            notes.forEach { repository.deleteNote(it) }
+            notes.forEach { repository.softDeleteNote(it.id) }
+        }
+    }
+
+    fun restoreFromTrash(note: NoteEntity) {
+        viewModelScope.launch {
+            repository.restoreNoteFromTrash(note.id)
+        }
+    }
+
+    fun permanentlyDeleteNote(note: NoteEntity) {
+        viewModelScope.launch {
+            repository.deleteNote(note)
+        }
+    }
+
+    fun emptyNoteTrash() {
+        viewModelScope.launch {
+            repository.emptyNoteTrash()
         }
     }
 

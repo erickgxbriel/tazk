@@ -283,4 +283,19 @@
     <string name="smart_filter_window_7d">Próximos 7 dias</string>
     <string name="smart_filter_window_overdue">Atrasadas</string>
     <string name="task_pomodoro_goal_label">Pomodoros</string>
+    <string name="note_export_pdf">Exportar PDF</string>
+    <string name="msg_note_exported_pdf">Nota exportada em PDF</string>
+    <string name="note_lock">Trancar nota</string>
+    <string name="note_unlock">Destrancar nota</string>
+    <string name="note_locked_preview">Nota privada trancada</string>
+    <string name="note_auth_title">Nota privada</string>
+    <string name="note_auth_subtitle">Confirme sua digital ou PIN para abrir</string>
+    <string name="note_auth_unavailable">Configure digital ou PIN no aparelho para trancar notas</string>
+    <string name="notes_trash_title">Lixeira (%d)</string>
+    <string name="notes_trash_empty">Lixeira vazia</string>
+    <string name="notes_trash_hint">Notas excluídas são removidas após 30 dias.</string>
+    <string name="action_restore">Restaurar</string>
+    <string name="action_empty_trash">Esvaziar</string>
+    <string name="msg_note_restored">Nota restaurada</string>
+    <string name="cd_notes_grid_toggle">Alternar grade ou lista</string>
 </resources>

@@ -107,7 +107,20 @@ class TazkRepository(
     // Notes
     fun observeNotes(): Flow<List<NoteEntity>> = noteDao.observeNotes()
 
+    fun observeTrashedNotes(): Flow<List<NoteEntity>> = noteDao.observeTrashedNotes()
+
     suspend fun getNoteById(noteId: Long): NoteEntity? = noteDao.getNoteById(noteId)
+
+    suspend fun softDeleteNote(noteId: Long) = noteDao.softDelete(noteId, System.currentTimeMillis())
+
+    suspend fun restoreNoteFromTrash(noteId: Long) = noteDao.restore(noteId)
+
+    suspend fun purgeExpiredNoteTrash(maxAgeDays: Long = 30L) {
+        val cutoff = System.currentTimeMillis() - maxAgeDays * 86_400_000L
+        noteDao.purgeExpiredTrash(cutoff)
+    }
+
+    suspend fun emptyNoteTrash() = noteDao.emptyTrash()
 
     suspend fun saveNote(note: NoteEntity): Long {
         val now = System.currentTimeMillis()

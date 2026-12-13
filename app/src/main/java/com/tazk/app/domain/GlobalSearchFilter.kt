@@ -51,9 +51,11 @@ object GlobalSearchFilter {
         }
 
         val matchedNotes = notes.filter { note ->
-            normalize(note.title).contains(needle) ||
-                normalize(note.content).contains(needle) ||
-                (tagNeedle.isNotEmpty() && normalize(note.tags).contains(tagNeedle))
+            note.deletedAtMillis == null && (
+                normalize(note.title).contains(needle) ||
+                    (!note.isLocked && normalize(note.content).contains(needle)) ||
+                    (tagNeedle.isNotEmpty() && normalize(note.tags).contains(tagNeedle))
+                )
         }
 
         val matchedHabits = habits.filter { habit ->

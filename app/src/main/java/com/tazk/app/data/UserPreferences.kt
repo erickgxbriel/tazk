@@ -44,6 +44,9 @@ class UserPreferences(context: Context) {
     private val _lastBackupMillis = MutableStateFlow(prefs.getLong(KEY_LAST_BACKUP_MILLIS, 0L))
     val lastBackupMillis: StateFlow<Long> = _lastBackupMillis.asStateFlow()
 
+    private val _notesGridEnabled = MutableStateFlow(prefs.getBoolean(KEY_NOTES_GRID_ENABLED, false))
+    val notesGridEnabled: StateFlow<Boolean> = _notesGridEnabled.asStateFlow()
+
     fun setUserName(name: String) {
         val cleaned = name.trim()
         prefs.edit().putString(KEY_USER_NAME, cleaned).apply()
@@ -80,6 +83,11 @@ class UserPreferences(context: Context) {
         _lastBackupMillis.value = millis
     }
 
+    fun setNotesGridEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_NOTES_GRID_ENABLED, enabled).apply()
+        _notesGridEnabled.value = enabled
+    }
+
     private companion object {
         const val KEY_USER_NAME = "user_name"
         const val KEY_FOCUS_ALERT_MODE = "focus_alert_mode"
@@ -88,5 +96,6 @@ class UserPreferences(context: Context) {
         const val KEY_AUTO_BACKUP_TREE_URI = "auto_backup_tree_uri"
         const val KEY_AUTO_BACKUP_ENABLED = "auto_backup_enabled"
         const val KEY_LAST_BACKUP_MILLIS = "last_backup_millis"
+        const val KEY_NOTES_GRID_ENABLED = "notes_grid_enabled"
     }
 }
