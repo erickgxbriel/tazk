@@ -51,7 +51,9 @@ data class TasksUiState(
     val editingTask: TaskEntity? = null,
     val defaultDueEpochDayForNew: Long? = null,
     val isNoteSheetOpen: Boolean = false,
-    val editingNote: NoteEntity? = null
+    val editingNote: NoteEntity? = null,
+    val isSmartFilterSheetOpen: Boolean = false,
+    val editingSmartFilter: SmartFilterEntity? = null
 )
 
 class TasksViewModel(
@@ -64,6 +66,7 @@ class TasksViewModel(
     private val selectedSmartFilterId = MutableStateFlow<Long?>(null)
     private val sheetState = MutableStateFlow<Pair<Boolean, TaskEntity?>>(false to null)
     private val noteSheetState = MutableStateFlow<Pair<Boolean, NoteEntity?>>(false to null)
+    private val smartFilterSheetState = MutableStateFlow<Pair<Boolean, SmartFilterEntity?>>(false to null)
     private val customDefaultDueEpochDay = MutableStateFlow<Long?>(null)
     private val todayEpochDay: Long
         get() = LocalDate.now().toEpochDay()
@@ -83,10 +86,10 @@ class TasksViewModel(
         ) { allActive, completed, allSubtasks, allNotes, allSmartFilters ->
             listOf(allActive, completed, allSubtasks, allNotes, allSmartFilters)
         },
-        combine(sheetState, noteSheetState, customDefaultDueEpochDay) { sheet, noteSheet, customDue ->
-            Triple(sheet, noteSheet, customDue)
+        combine(sheetState, noteSheetState, smartFilterSheetState, customDefaultDueEpochDay) { sheet, noteSheet, sfSheet, customDue ->
+            listOf(sheet, noteSheet, sfSheet, customDue)
         }
-    ) { (filter, activeTag, activeSmartId), inbox, todayAndOverdue, combinedLists, (sheet, noteSheet, customDue) ->
+    ) { (filter, activeTag, activeSmartId), inbox, todayAndOverdue, combinedLists, uiSheetState ->
         @Suppress("UNCHECKED_CAST")
         val allActive = combinedLists[0] as List<TaskEntity>
         @Suppress("UNCHECKED_CAST")
@@ -97,8 +100,16 @@ class TasksViewModel(
         val allNotes = combinedLists[3] as List<NoteEntity>
         @Suppress("UNCHECKED_CAST")
         val smartFilters = combinedLists[4] as List<SmartFilterEntity>
-        val (isOpen, editing) = sheet
-        val (isNoteOpen, editingNote) = noteSheet
+        val sheetPair = uiSheetState[0] as Pair<*, *>
+        val isOpen = sheetPair.first as Boolean
+        val editing = sheetPair.second as TaskEntity?
+        val noteSheetPair = uiSheetState[1] as Pair<*, *>
+        val isNoteOpen = noteSheetPair.first as Boolean
+        val editingNote = noteSheetPair.second as NoteEntity?
+        val smartFilterPair = uiSheetState[2] as Pair<*, *>
+        val isSmartFilterOpen = smartFilterPair.first as Boolean
+        val editingSmartFilter = smartFilterPair.second as SmartFilterEntity?
+        val customDue = uiSheetState[3] as Long?
         val today = todayEpochDay
         val availableTags = if (filter == TaskFilter.NOTES) {
             allNotes.flatMap { it.tagList() }.distinct().sorted()
@@ -147,7 +158,9 @@ class TasksViewModel(
             editingTask = editing,
             defaultDueEpochDayForNew = customDue ?: if (filter == TaskFilter.TODAY) today else null,
             isNoteSheetOpen = isNoteOpen,
-            editingNote = editingNote
+            editingNote = editingNote,
+            isSmartFilterSheetOpen = isSmartFilterOpen,
+            editingSmartFilter = editingSmartFilter
         )
     }.stateIn(
         scope = viewModelScope,
@@ -165,6 +178,14 @@ class TasksViewModel(
 
     fun selectSmartFilter(filterId: Long?) {
         selectedSmartFilterId.value = if (filterId == null || selectedSmartFilterId.value == filterId) null else filterId
+    }
+
+    fun openSmartFilterEditor(filter: SmartFilterEntity? = null) {
+        smartFilterSheetState.value = true to filter
+    }
+
+    fun dismissSmartFilterEditor() {
+        smartFilterSheetState.value = false to null
     }
 
     fun saveSmartFilter(

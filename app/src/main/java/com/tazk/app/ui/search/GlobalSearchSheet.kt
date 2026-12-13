@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Loop
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Timer
@@ -68,6 +69,7 @@ fun GlobalSearchSheet(
     onSelectNote: (NoteEntity) -> Unit,
     onSelectHabit: () -> Unit,
     onSelectFocus: () -> Unit,
+    onCreateSmartFilter: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     var query by remember { mutableStateOf("") }
@@ -114,12 +116,41 @@ fun GlobalSearchSheet(
                     fontSize = 20.sp,
                     fontWeight = FontWeight.SemiBold
                 )
-                IconButton(onClick = dismiss, modifier = Modifier.size(32.dp)) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = null,
-                        tint = TazkColors.SilverSecondary
-                    )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .obsidianCard(shape = RoundedCornerShape(14.dp), elevated = true)
+                            .clickable {
+                                dismiss()
+                                onCreateSmartFilter()
+                            }
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.FilterList,
+                            contentDescription = null,
+                            tint = TazkColors.SilverPrimary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.smart_filter_add),
+                            color = TazkColors.SilverPrimary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                    IconButton(onClick = dismiss, modifier = Modifier.size(32.dp)) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = null,
+                            tint = TazkColors.SilverSecondary
+                        )
+                    }
                 }
             }
 

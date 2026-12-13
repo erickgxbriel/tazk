@@ -384,6 +384,14 @@ private fun TazkRootScreen(
                 showSearchSheet = false
                 selectedTab = TazkTab.FOCUS
             },
+            onCreateSmartFilter = {
+                showSearchSheet = false
+                selectedTab = TazkTab.TASKS
+                if (tasksViewModel.uiState.value.selectedFilter == TaskFilter.NOTES) {
+                    tasksViewModel.selectFilter(TaskFilter.INBOX)
+                }
+                tasksViewModel.openSmartFilterEditor()
+            },
             onDismiss = { showSearchSheet = false }
         )
     }

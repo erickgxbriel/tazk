@@ -156,8 +156,6 @@ fun TasksScreen(
     val msgNoteDeleted = stringResource(R.string.msg_note_deleted)
     val msgNotesDeletedFmt = stringResource(R.string.msg_notes_deleted_fmt)
     var selectedNoteIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
-    var showSmartFilterSheet by remember { mutableStateOf(false) }
-    var editingSmartFilter by remember { mutableStateOf<SmartFilterEntity?>(null) }
     LaunchedEffect(state.selectedFilter) {
         if (state.selectedFilter != TaskFilter.NOTES) {
             selectedNoteIds = emptySet()
@@ -206,7 +204,7 @@ fun TasksScreen(
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)
             )
 
-            if (state.selectedFilter != TaskFilter.NOTES) {
+            if ((state.availableTags.isNotEmpty() || state.smartFilters.isNotEmpty()) && state.selectedFilter != TaskFilter.NOTES) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -215,26 +213,21 @@ fun TasksScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (state.availableTags.isNotEmpty() || state.smartFilters.isNotEmpty()) {
-                        TagFilterPill(
-                            label = stringResource(R.string.tasks_all_tags),
-                            selected = state.selectedTag == null && state.selectedSmartFilterId == null,
-                            onClick = {
-                                viewModel.selectTag(null)
-                                viewModel.selectSmartFilter(null)
-                            }
-                        )
-                    }
+                    TagFilterPill(
+                        label = stringResource(R.string.tasks_all_tags),
+                        selected = state.selectedTag == null && state.selectedSmartFilterId == null,
+                        onClick = {
+                            viewModel.selectTag(null)
+                            viewModel.selectSmartFilter(null)
+                        }
+                    )
                     state.smartFilters.forEach { sf ->
                         val sfSelected = state.selectedSmartFilterId == sf.id
                         SmartFilterPill(
                             label = sf.name,
                             selected = sfSelected,
                             onClick = { viewModel.selectSmartFilter(sf.id) },
-                            onLongClick = {
-                                editingSmartFilter = sf
-                                showSmartFilterSheet = true
-                            }
+                            onLongClick = { viewModel.openSmartFilterEditor(sf) }
                         )
                     }
                     state.availableTags.forEach { tag ->
@@ -244,13 +237,6 @@ fun TasksScreen(
                             onClick = { viewModel.selectTag(tag) }
                         )
                     }
-                    SmartFilterAddPill(
-                        label = stringResource(R.string.smart_filter_add),
-                        onClick = {
-                            editingSmartFilter = null
-                            showSmartFilterSheet = true
-                        }
-                    )
                 }
             } else {
                 Spacer(modifier = Modifier.height(10.dp))
@@ -582,17 +568,17 @@ fun TasksScreen(
             )
         }
 
-        if (showSmartFilterSheet) {
+        if (state.isSmartFilterSheetOpen) {
             SmartFilterEditorSheet(
-                editingFilter = editingSmartFilter,
-                onDismiss = { showSmartFilterSheet = false },
+                editingFilter = state.editingSmartFilter,
+                onDismiss = viewModel::dismissSmartFilterEditor,
                 onSave = { name, priorityLevel, tagFilter, dueWindow ->
-                    viewModel.saveSmartFilter(name, priorityLevel, tagFilter, dueWindow, editingSmartFilter)
-                    showSmartFilterSheet = false
+                    viewModel.saveSmartFilter(name, priorityLevel, tagFilter, dueWindow, state.editingSmartFilter)
+                    viewModel.dismissSmartFilterEditor()
                 },
                 onDelete = { filter ->
                     viewModel.deleteSmartFilter(filter)
-                    showSmartFilterSheet = false
+                    viewModel.dismissSmartFilterEditor()
                 }
             )
         }
