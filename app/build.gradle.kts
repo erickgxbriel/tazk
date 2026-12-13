@@ -15,15 +15,15 @@ val keystoreProperties = Properties().apply {
 }
 
 android {
-    namespace = "com.aionfy.app"
+    namespace = "com.tazk.app"
     compileSdk = 35
 
     defaultConfig {
         applicationId = "com.tazk.app"
         minSdk = 33
         targetSdk = 35
-        versionCode = 9
-        versionName = "0.4.4-beta"
+        versionCode = 10
+        versionName = "0.5.0-beta"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

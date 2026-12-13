@@ -1,0 +1,26 @@
+schema: spec-driven
+
+context: |
+  Language: pt
+  All artifacts must be written in pt.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  Project: Tazk (Android, package com.tazk.app / com.tazk.app)
+  Stack: Kotlin 2.1, Jetpack Compose, Material 3, Room (SQLite), Haze, Coroutines/StateFlow, AlarmManager, ForegroundService, TileService, AppWidgetProvider, LocaleManager (minSdk 33, compileSdk 35, R8 release ~2.7 MB).
+  Privacy & Offline-First:
+  - 100% offline; NEVER declare android.permission.INTERNET or add cloud/network dependencies.
+  - Keep APK lightweight (avoid heavy libraries like WebView or bundled media assets).
+  UI & Architecture Rules:
+  - Pure AMOLED #000000 surfaces with Obsidian cards and Liquid Glass accents.
+  - All modal bottom sheets MUST use FastBottomSheet (hosted by FastSheetHost in MainActivity).
+  - Any new persisted entity or field MUST consider Room schema/migration, BackupManager JSON export/import, and GlobalSearchFilter.
+  - Maintain 100% string parity across values/ (PT-BR), values-en/ (EN), and values-es/ (ES).
+  Verification:
+  - Run `./gradlew testDebugUnitTest assembleRelease` and check string parity before completing any change.
+
+rules:
+  proposal:
+    - "Sempre explicitar o que está fora de escopo (ex.: sync em nuvem, permissão INTERNET)."
+    - "Verificar impacto em Room, BackupManager, Busca Global, Widgets e tamanho do APK."
+  tasks:
+    - "Incluir tarefas explícitas para paridade de strings (PT-BR, EN, ES), testes unitários e build R8 (assembleRelease)."

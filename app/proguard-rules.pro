@@ -1,2 +1,2 @@
--keep class com.aionfy.app.data.local.** { *; }
+-keep class com.tazk.app.data.local.** { *; }
 -dontwarn org.jetbrains.annotations.**
