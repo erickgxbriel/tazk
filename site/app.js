@@ -174,7 +174,7 @@ const DOCS_HTML = {
     <section id="doc-nlp" class="obsidian-card doc-section">
       <h2>2. Tasks &amp; Natural Language Shortcuts</h2>
       <p>Skip opening date or clock pickers — type details right inside the task title:</p>
-      <table class="doc-table">
+      <div class="table-wrap"><table class="doc-table">
         <thead><tr><th>What to set</th><th>How to type it</th><th>Result</th></tr></thead>
         <tbody>
           <tr><td>Time</td><td><code>Pay bill 14:30</code> or <code>Meeting at 9h</code></td><td>Sets time and schedules for Today if no date is given</td></tr>
@@ -184,7 +184,7 @@ const DOCS_HTML = {
           <tr><td>Priority</td><td><code>!high</code> / <code>!3</code>, <code>!med</code> / <code>!2</code>, <code>!low</code> / <code>!1</code></td><td>Sets task priority and cleans the marker from the title</td></tr>
           <tr><td>Tags</td><td><code>#work</code>, <code>#health</code></td><td>Automatically attaches tags to the task</td></tr>
         </tbody>
-      </table>
+      </table></div>
       <ul>
         <li><strong>Extras:</strong> subtasks, recurrence, multiple reminders, notification quick actions (<em>Done</em>, <em>+1h</em>, <em>Tomorrow</em>), Pomodoro estimates, swipe gestures, and manual drag reordering.</li>
       </ul>
@@ -267,7 +267,7 @@ const DOCS_HTML = {
     <section id="doc-nlp" class="obsidian-card doc-section">
       <h2>2. Tarefas e Atalhos de Texto (Linguagem Natural)</h2>
       <p>Dispense o seletor de data e o relógio — digite tudo direto no título da tarefa:</p>
-      <table class="doc-table">
+      <div class="table-wrap"><table class="doc-table">
         <thead><tr><th>O que definir</th><th>Como digitar no título</th><th>Resultado automático</th></tr></thead>
         <tbody>
           <tr><td>Horário</td><td><code>Pagar conta 14:30</code> ou <code>Reunião às 9h</code></td><td>Define a hora e agenda para Hoje se nenhuma data for informada</td></tr>
@@ -277,7 +277,7 @@ const DOCS_HTML = {
           <tr><td>Prioridade</td><td><code>!alta</code> / <code>!3</code>, <code>!media</code> / <code>!2</code>, <code>!baixa</code> / <code>!1</code></td><td>Define a prioridade e limpa o marcador do título</td></tr>
           <tr><td>Tags</td><td><code>#trabalho</code>, <code>#saude</code></td><td>Adiciona as tags automaticamente</td></tr>
         </tbody>
-      </table>
+      </table></div>
       <ul>
         <li><strong>Mais recursos:</strong> subtarefas, recorrência, múltiplos lembretes com ações na notificação (<em>Concluir</em>, <em>+1h</em>, <em>Amanhã</em>), estimativa de Pomodoros, gestos e ordenação manual.</li>
       </ul>
@@ -360,7 +360,7 @@ const DOCS_HTML = {
     <section id="doc-nlp" class="obsidian-card doc-section">
       <h2>2. Tareas y Atajos de Texto (Lenguaje Natural)</h2>
       <p>Evita abrir selectores de fecha o reloj — escríbelo directo en el título:</p>
-      <table class="doc-table">
+      <div class="table-wrap"><table class="doc-table">
         <thead><tr><th>Qué definir</th><th>Cómo escribirlo</th><th>Resultado automático</th></tr></thead>
         <tbody>
           <tr><td>Hora</td><td><code>Pagar factura 14:30</code> o <code>Reunión a las 9h</code></td><td>Fija la hora y programa para Hoy si no hay fecha</td></tr>
@@ -370,7 +370,7 @@ const DOCS_HTML = {
           <tr><td>Prioridad</td><td><code>!alta</code> / <code>!3</code>, <code>!media</code> / <code>!2</code>, <code>!baja</code> / <code>!1</code></td><td>Asigna prioridad y limpia el marcador</td></tr>
           <tr><td>Etiquetas</td><td><code>#trabajo</code>, <code>#salud</code></td><td>Añade las etiquetas automáticamente</td></tr>
         </tbody>
-      </table>
+      </table></div>
       <ul>
         <li><strong>Más funciones:</strong> subtareas, recurrencia, múltiples recordatorios con acciones (<em>Completar</em>, <em>+1h</em>, <em>Mañana</em>), estimación Pomodoro, gestos y reordenación manual.</li>
       </ul>
