@@ -22,7 +22,7 @@ A fast, 100% offline Android productivity suite built with **Kotlin + Jetpack Co
 ---
 
 <p align="center">
-  <img src="docs/screenshots/showcase-v06-hero.png" width="100%" alt="Tazk Overview" />
+  <img src="docs/screenshots/tazk-hero-v06.png" width="100%" alt="Tazk Overview" />
 </p>
 
 ## Screenshots
