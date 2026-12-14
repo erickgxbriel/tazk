@@ -58,20 +58,6 @@ A fast, 100% offline Android productivity suite built with **Kotlin + Jetpack Co
 
 ---
 
-## Smart Input (Natural Language)
-
-Type naturally right inside the task title — Tazk extracts dates, times, durations, priorities, and tags automatically:
-
-| Example | Extracted Result |
-| :--- | :--- |
-| `Pay bill 14:30 !high #finance` | Today • `14:30` • High priority • `#finance` |
-| `Study Kotlin 14:00-15:30 tomorrow` | Tomorrow • `14:00` (`90 min` Time Block on Calendar) |
-| `Dentist friday 10h #health` | Next Friday • `10:00` • `#health` |
-
-> Full documentation available in [`docs/GUIA_DE_USO.md`](docs/GUIA_DE_USO.md).
-
----
-
 ## Why Tazk? (Privacy & Ownership First)
 
 **Tazk** is built around complete respect for your data:
