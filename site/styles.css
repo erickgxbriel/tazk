@@ -232,6 +232,7 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   border-radius: 999px;
   padding: 12px 22px;
   font-size: 14px;
@@ -239,6 +240,12 @@ a {
   cursor: pointer;
   border: 1px solid transparent;
   transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.btn-icon {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
 }
 
 .btn:hover {
