@@ -470,7 +470,7 @@ input {
 /* Documentation Layout */
 .docs-layout {
   display: grid;
-  grid-template-columns: 260px 1fr;
+  grid-template-columns: 260px minmax(0, 1fr);
   gap: 24px;
   padding: 28px 16px 60px;
   align-items: start;
@@ -523,6 +523,8 @@ input {
 .doc-section {
   padding: 22px;
   scroll-margin-top: 120px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .doc-section h2 {
@@ -561,6 +563,7 @@ input {
 
 .table-wrap {
   width: 100%;
+  max-width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   margin: 12px 0;
@@ -568,7 +571,6 @@ input {
 
 .doc-table {
   width: 100%;
-  min-width: 480px;
   border-collapse: collapse;
   font-size: 13.5px;
 }
@@ -646,14 +648,15 @@ input {
     grid-template-columns: repeat(2, 1fr);
   }
   .docs-layout {
-    grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column;
     gap: 14px;
     padding-top: 18px;
   }
   .docs-sidebar {
-    position: sticky;
-    top: 108px;
-    z-index: 20;
+    position: static;
+    width: 100%;
+    max-width: 100%;
     padding: 12px;
     border-radius: 16px;
   }
@@ -723,10 +726,12 @@ input {
   }
   .doc-section {
     padding: 18px;
-    scroll-margin-top: 175px;
+    scroll-margin-top: 125px;
   }
-  .docs-sidebar {
-    top: 114px;
+  .doc-table th,
+  .doc-table td {
+    padding: 8px 6px;
+    font-size: 12.5px;
   }
 }
 
