@@ -10,10 +10,10 @@
         android:fillColor="#FF000000"
         android:pathData="M0,0 L108,0 L108,108 L0,108 Z" />
 
-    <!-- Subtle rounded-square border matching the Tazk landing page icon -->
+    <!-- Rounded-square border sized to stay 100% inside Android adaptive icon safe zone -->
     <path
         android:fillColor="#00000000"
-        android:pathData="M34,19 L74,19 A15,15 0 0 1 89,34 L89,74 A15,15 0 0 1 74,89 L34,89 A15,15 0 0 1 19,74 L19,34 A15,15 0 0 1 34,19 Z"
+        android:pathData="M40,24 L68,24 A16,16 0 0 1 84,40 L84,68 A16,16 0 0 1 68,84 L40,84 A16,16 0 0 1 24,68 L24,40 A16,16 0 0 1 40,24 Z"
         android:strokeColor="#FF4B4B55"
-        android:strokeWidth="2.0" />
+        android:strokeWidth="1.6" />
 </vector>
