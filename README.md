@@ -18,31 +18,15 @@ Built with **Kotlin + Jetpack Compose** on pure **AMOLED black (`#000000`)** wit
 ---
 
 <p align="center">
-  <img src="docs/screenshots/showcase-v06-hero.png" width="100%" alt="Tazk Overview" />
+  <img src="docs/screenshots/poster-hero.png" width="100%" alt="Tazk Overview" />
 </p>
-
-## Screenshots
 
 <table width="100%">
   <tr>
-    <th width="33%" align="center">Tasks</th>
-    <th width="33%" align="center">Notes</th>
-    <th width="33%" align="center">Calendar</th>
-  </tr>
-  <tr>
-    <td width="33%" align="center"><img src="docs/screenshots/showcase-v06-tasks.png" width="100%" alt="Tasks & Natural Language" /></td>
-    <td width="33%" align="center"><img src="docs/screenshots/showcase-v06-notes.png" width="100%" alt="Built-in Rich Notes" /></td>
-    <td width="33%" align="center"><img src="docs/screenshots/showcase-v06-calendar.png" width="100%" alt="Unified Calendar" /></td>
-  </tr>
-  <tr>
-    <th width="33%" align="center">Focus</th>
-    <th width="33%" align="center">Habits</th>
-    <th width="33%" align="center">Habits Overview</th>
-  </tr>
-  <tr>
-    <td width="33%" align="center"><img src="docs/screenshots/showcase-v06-focus.png" width="100%" alt="Pomodoro Focus" /></td>
-    <td width="33%" align="center"><img src="docs/screenshots/showcase-v06-habits.png" width="100%" alt="Habits & Goals" /></td>
-    <td width="33%" align="center"><img src="docs/screenshots/showcase-v06-habits-overview.png" width="100%" alt="Habits Week Overview" /></td>
+    <td width="25%" align="center"><img src="docs/screenshots/poster-tasks.png" width="100%" alt="Tasks & Natural Language" /></td>
+    <td width="25%" align="center"><img src="docs/screenshots/poster-notes.png" width="100%" alt="Rich Notes & Checklists" /></td>
+    <td width="25%" align="center"><img src="docs/screenshots/poster-calendar.png" width="100%" alt="Calendar & Time Blocking" /></td>
+    <td width="25%" align="center"><img src="docs/screenshots/poster-habits.png" width="100%" alt="Habits & Goals" /></td>
   </tr>
 </table>
 
