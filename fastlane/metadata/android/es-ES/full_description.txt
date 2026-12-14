@@ -1,0 +1,9 @@
+Tazk es una aplicación de productividad 100% offline y de código abierto con diseño AMOLED minimalista.
+
+Funciones:
+- Tareas y Lenguaje Natural: escribe "Pagar factura 14:30 !alta #finanzas" o "Estudiar 14:00-15:30 mañana" para detectar fecha, hora, duración, prioridad y etiquetas automáticamente.
+- Notas Integradas: editor en bloques con checklists interactivos, títulos, resaltados, código, etiquetas, exportación a PDF y conversión a tarea en un toque.
+- Calendario y Time Blocking: vistas semanal y mensual con bloques proporcionales en la línea de tiempo.
+- Modo Enfoque: Pomodoro y cronómetro con controles en la notificación, acceso rápido en el panel de Android y vínculo con tareas.
+- Hábitos: frecuencia flexible, secciones por momento del día, días de meta definidos (7d, 21d, 30d, personalizado), meta por cantidad, vista Compacta/Detallada y resumen Semana/Mes/Registro.
+- Privacidad total: sin cuentas, sin anuncios, sin rastreadores. Copia de seguridad local en JSON manual o automática.

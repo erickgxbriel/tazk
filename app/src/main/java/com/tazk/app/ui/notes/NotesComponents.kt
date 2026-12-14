@@ -67,6 +67,8 @@ import androidx.compose.material.icons.rounded.RestoreFromTrash
 import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -534,7 +536,29 @@ fun NoteEditorSheet(
         withFrameNanos {}
         runCatching { blockFocusRequesters[targetId]?.requestFocus() }
         focusedBlockId = targetId
+        keyboardController?.show()
         pendingFocusBlockId = null
+    }
+
+    fun focusBodyAtEnd() {
+        val last = blocks.lastOrNull()
+        if (last == null || last.type == NoteBlockType.DIVIDER) {
+            val trailing = NoteBlock(id = NoteBlockCodec.nextId())
+            commitBlocks(blocks + trailing)
+            pendingFocusBlockId = trailing.id
+        } else {
+            val endOffset = last.field.text.length
+            if (last.field.selection.start != endOffset || last.field.selection.end != endOffset) {
+                val updated = blocks.toMutableList()
+                updated[updated.lastIndex] = last.copy(
+                    field = last.field.copy(selection = TextRange(endOffset))
+                )
+                commitBlocks(updated, recordHistory = false)
+            }
+            runCatching { blockFocusRequesters[last.id]?.requestFocus() }
+            focusedBlockId = last.id
+            keyboardController?.show()
+        }
     }
 
     fun currentBlockIndex(): Int {
@@ -786,6 +810,18 @@ fun NoteEditorSheet(
                         capitalization = KeyboardCapitalization.Sentences,
                         imeAction = ImeAction.Next
                     ),
+                    keyboardActions = KeyboardActions(
+                        onNext = {
+                            val first = blocks.firstOrNull()
+                            if (first == null || first.type == NoteBlockType.DIVIDER) {
+                                focusBodyAtEnd()
+                            } else {
+                                runCatching { blockFocusRequesters[first.id]?.requestFocus() }
+                                focusedBlockId = first.id
+                                keyboardController?.show()
+                            }
+                        }
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp, vertical = 8.dp)
@@ -806,10 +842,16 @@ fun NoteEditorSheet(
                 )
 
                 // Body (Block-based WYSIWYG with real clickable checkboxes)
+                val bodyInteraction = remember { MutableInteractionSource() }
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
+                        .clickable(
+                            interactionSource = bodyInteraction,
+                            indication = null,
+                            onClick = { focusBodyAtEnd() }
+                        )
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 20.dp, vertical = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -1037,7 +1079,16 @@ fun NoteEditorSheet(
                             }
                         }
                     }
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(160.dp)
+                            .clickable(
+                                interactionSource = bodyInteraction,
+                                indication = null,
+                                onClick = { focusBodyAtEnd() }
+                            )
+                    )
                 }
 
                 // Floating Liquid Glass Capsule Dock (Graphite Flow style)

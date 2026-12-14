@@ -180,9 +180,35 @@ class TazkRepository(
 
     suspend fun setHabitCompleted(habitId: Long, epochDay: Long, completed: Boolean) {
         if (completed) {
-            habitDao.insertLog(HabitLogEntity(habitId = habitId, epochDay = epochDay))
+            val target = habitDao.getHabitById(habitId)?.dailyTargetCount?.coerceAtLeast(1) ?: 1
+            val existing = habitDao.getLogForDay(habitId, epochDay)
+            habitDao.insertLog(
+                HabitLogEntity(
+                    id = existing?.id ?: 0L,
+                    habitId = habitId,
+                    epochDay = epochDay,
+                    progressCount = target
+                )
+            )
         } else {
             habitDao.deleteLog(habitId, epochDay)
+        }
+        onHabitsChanged()
+    }
+
+    suspend fun setHabitProgress(habitId: Long, epochDay: Long, progressCount: Int) {
+        if (progressCount <= 0) {
+            habitDao.deleteLog(habitId, epochDay)
+        } else {
+            val existing = habitDao.getLogForDay(habitId, epochDay)
+            habitDao.insertLog(
+                HabitLogEntity(
+                    id = existing?.id ?: 0L,
+                    habitId = habitId,
+                    epochDay = epochDay,
+                    progressCount = progressCount
+                )
+            )
         }
         onHabitsChanged()
     }

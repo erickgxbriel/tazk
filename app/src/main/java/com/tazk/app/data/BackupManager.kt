@@ -5,6 +5,7 @@ import com.tazk.app.data.local.FocusSessionEntity
 import com.tazk.app.data.local.HabitEntity
 import com.tazk.app.data.local.HabitFrequencyType
 import com.tazk.app.data.local.HabitLogEntity
+import com.tazk.app.data.local.HabitSection
 import com.tazk.app.data.local.NoteEntity
 import com.tazk.app.data.local.SmartFilterDueWindow
 import com.tazk.app.data.local.SmartFilterEntity
@@ -108,6 +109,11 @@ object BackupManager {
                         put("reminderHour", h.reminderHour ?: JSONObject.NULL)
                         put("reminderMinute", h.reminderMinute ?: JSONObject.NULL)
                         put("createdAtMillis", h.createdAtMillis)
+                        put("section", h.section.name)
+                        put("startEpochDay", h.startEpochDay ?: JSONObject.NULL)
+                        put("goalDays", h.goalDays ?: JSONObject.NULL)
+                        put("dailyTargetCount", h.dailyTargetCount)
+                        put("unitLabel", h.unitLabel)
                     })
                 }
             })
@@ -118,6 +124,7 @@ object BackupManager {
                         put("habitId", l.habitId)
                         put("epochDay", l.epochDay)
                         put("completedAtMillis", l.completedAtMillis)
+                        put("progressCount", l.progressCount)
                     })
                 }
             })
@@ -241,7 +248,14 @@ object BackupManager {
                         targetPerWeek = o.optInt("targetPerWeek", 7),
                         reminderHour = o.optNullableInt("reminderHour"),
                         reminderMinute = o.optNullableInt("reminderMinute"),
-                        createdAtMillis = o.optLong("createdAtMillis", System.currentTimeMillis())
+                        createdAtMillis = o.optLong("createdAtMillis", System.currentTimeMillis()),
+                        section = runCatching {
+                            HabitSection.valueOf(o.optString("section", HabitSection.ANYTIME.name))
+                        }.getOrDefault(HabitSection.ANYTIME),
+                        startEpochDay = o.optNullableLong("startEpochDay"),
+                        goalDays = o.optNullableInt("goalDays"),
+                        dailyTargetCount = o.optInt("dailyTargetCount", 1).coerceAtLeast(1),
+                        unitLabel = o.optString("unitLabel", "")
                     )
                 )
             }
@@ -256,7 +270,8 @@ object BackupManager {
                         id = o.getLong("id"),
                         habitId = o.getLong("habitId"),
                         epochDay = o.getLong("epochDay"),
-                        completedAtMillis = o.optLong("completedAtMillis", System.currentTimeMillis())
+                        completedAtMillis = o.optLong("completedAtMillis", System.currentTimeMillis()),
+                        progressCount = o.optInt("progressCount", 1).coerceAtLeast(1)
                     )
                 )
             }

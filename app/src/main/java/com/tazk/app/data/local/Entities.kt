@@ -110,6 +110,13 @@ data class NoteEntity(
         tags.split(',').map { it.trim() }.filter { it.isNotEmpty() }
 }
 
+enum class HabitSection {
+    MORNING,
+    AFTERNOON,
+    EVENING,
+    ANYTIME
+}
+
 @Entity(tableName = "habits")
 data class HabitEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -120,7 +127,12 @@ data class HabitEntity(
     val targetPerWeek: Int = 7,
     val reminderHour: Int? = null,
     val reminderMinute: Int? = null,
-    val createdAtMillis: Long = System.currentTimeMillis()
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val section: HabitSection = HabitSection.ANYTIME,
+    val startEpochDay: Long? = null,
+    val goalDays: Int? = null,
+    val dailyTargetCount: Int = 1,
+    val unitLabel: String = ""
 )
 
 @Entity(
@@ -139,7 +151,8 @@ data class HabitLogEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val habitId: Long,
     val epochDay: Long,
-    val completedAtMillis: Long = System.currentTimeMillis()
+    val completedAtMillis: Long = System.currentTimeMillis(),
+    val progressCount: Int = 1
 )
 
 enum class SmartFilterDueWindow {
@@ -191,4 +204,11 @@ class TazkConverters {
     @TypeConverter
     fun toSmartFilterDueWindow(value: String): SmartFilterDueWindow =
         runCatching { SmartFilterDueWindow.valueOf(value) }.getOrDefault(SmartFilterDueWindow.ANY)
+
+    @TypeConverter
+    fun fromHabitSection(section: HabitSection): String = section.name
+
+    @TypeConverter
+    fun toHabitSection(value: String): HabitSection =
+        runCatching { HabitSection.valueOf(value) }.getOrDefault(HabitSection.ANYTIME)
 }

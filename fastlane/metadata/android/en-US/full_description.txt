@@ -1,0 +1,9 @@
+Tazk is a 100% offline, open-source productivity app built in pure AMOLED black.
+
+Features:
+- Tasks & Natural Language: type "Pay bill 14:30 !high #finance" or "Study 14:00-15:30 tomorrow" to parse dates, times, durations, priorities, and tags automatically.
+- Built-in Notes: rich block editor with interactive checklists, headings, highlights, code blocks, tags, PDF export, and one-tap note-to-task conversion.
+- Calendar & Time Blocking: weekly and monthly views with proportional time blocks on the daily timeline.
+- Focus Mode: Pomodoro timer and stopwatch with persistent notification controls, Quick Settings tile, and task linking.
+- Habits: daily, specific-days, or X-per-week habits with time-of-day sections, finite goal durations (7d, 21d, 30d, custom), quantity targets, compact/detailed view, and Week/Month/Record overview.
+- Privacy first: zero accounts, zero ads, zero trackers. Export/import JSON backups or enable automatic local backups anytime.

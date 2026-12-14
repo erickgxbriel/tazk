@@ -80,6 +80,7 @@ import kotlinx.coroutines.withContext
 data class LaunchCommand(
     val tabName: String? = null,
     val openQuickAdd: Boolean = false,
+    val openNewNote: Boolean = false,
     val nonce: Long = System.nanoTime()
 )
 
@@ -115,6 +116,20 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun dispatchLaunchIntent(intent: Intent?) {
+        when (intent?.action) {
+            ACTION_SHORTCUT_NEW_TASK -> {
+                launchCommand.value = LaunchCommand(tabName = TazkTab.TASKS.name, openQuickAdd = true)
+                return
+            }
+            ACTION_SHORTCUT_NEW_NOTE -> {
+                launchCommand.value = LaunchCommand(tabName = TazkTab.TASKS.name, openNewNote = true)
+                return
+            }
+            ACTION_SHORTCUT_START_FOCUS -> {
+                launchCommand.value = LaunchCommand(tabName = TazkTab.FOCUS.name)
+                return
+            }
+        }
         val openQuickAdd = intent?.getBooleanExtra(EXTRA_OPEN_QUICK_ADD, false) == true
         val tabName = intent?.getStringExtra(EXTRA_OPEN_TAB)
         if (openQuickAdd || !tabName.isNullOrBlank()) {
@@ -125,6 +140,9 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_OPEN_QUICK_ADD = "com.tazk.app.EXTRA_OPEN_QUICK_ADD"
         const val EXTRA_OPEN_TAB = "com.tazk.app.EXTRA_OPEN_TAB"
+        const val ACTION_SHORTCUT_NEW_TASK = "com.tazk.app.action.NEW_TASK"
+        const val ACTION_SHORTCUT_NEW_NOTE = "com.tazk.app.action.NEW_NOTE"
+        const val ACTION_SHORTCUT_START_FOCUS = "com.tazk.app.action.START_FOCUS"
     }
 }
 
@@ -165,6 +183,11 @@ private fun TazkRootScreen(
             selectedTab = TazkTab.TASKS
             tasksViewModel.openQuickAdd()
         }
+        if (cmd.openNewNote) {
+            selectedTab = TazkTab.TASKS
+            tasksViewModel.selectFilter(TaskFilter.NOTES)
+            tasksViewModel.openAddNote()
+        }
         onConsumeLaunchCommand()
     }
 
@@ -180,6 +203,7 @@ private fun TazkRootScreen(
     val undoLabel = stringResource(R.string.action_undo)
     val msgConvertedToTask = stringResource(R.string.msg_note_converted_task)
     val notesGridEnabled by container.userPreferences.notesGridEnabled.collectAsState()
+    val habitsCompactMode by container.userPreferences.habitsCompactMode.collectAsState()
     val tasksUiState by tasksViewModel.uiState.collectAsState()
 
     fun showMessage(message: String, undoAction: (() -> Unit)? = null) {
@@ -196,32 +220,10 @@ private fun TazkRootScreen(
         }
     }
 
-    var hasEntered by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        hasEntered = true
-    }
-    val entranceAlpha by animateFloatAsState(
-        targetValue = if (hasEntered) 1f else 0f,
-        animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
-        label = "entranceAlpha"
-    )
-    val entranceOffsetY by animateFloatAsState(
-        targetValue = if (hasEntered) 0f else 24f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
-        label = "entranceOffsetY"
-    )
-
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(TazkColors.AmoledBlack)
-            .graphicsLayer {
-                alpha = entranceAlpha
-                translationY = entranceOffsetY
-            }
     ) {
         AnimatedContent(
             targetState = selectedTab,
@@ -280,6 +282,8 @@ private fun TazkRootScreen(
                 TazkTab.HABITS -> HabitsScreen(
                     viewModel = habitsViewModel,
                     hazeState = hazeState,
+                    compactMode = habitsCompactMode,
+                    onToggleCompactMode = { container.userPreferences.setHabitsCompactMode(!habitsCompactMode) },
                     onOpenSearch = { showSearchSheet = true },
                     onOpenStats = { showStatsSheet = true },
                     onOpenSettings = { showSettingsSheet = true }

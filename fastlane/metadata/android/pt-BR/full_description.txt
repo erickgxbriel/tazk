@@ -1,0 +1,9 @@
+O Tazk é um aplicativo de produtividade 100% offline e de código aberto com visual AMOLED minimalista.
+
+Recursos:
+- Tarefas e Linguagem Natural: digite "Pagar conta 14:30 !alta #financas" ou "Estudar 14:00-15:30 amanhã" para preencher data, hora, duração, prioridade e tags automaticamente.
+- Notas Integradas: editor em blocos com checklists interativos, títulos, destaques, código, tags, exportação em PDF e conversão em tarefa com um toque.
+- Calendário e Time Blocking: visões semanal e mensal com blocos proporcionais na linha do tempo.
+- Modo Foco: Pomodoro e cronômetro com controles na notificação, bloco nas Configurações Rápidas e vínculo com tarefas.
+- Hábitos: frequência flexível, seções por período do dia, dias de meta definidos (7d, 21d, 30d, personalizado), meta por quantidade, modo Compacto/Detalhado e visão Semana/Mês/Registro.
+- Privacidade total: sem contas, sem anúncios, sem rastreadores. Backup manual ou automático em JSON local.

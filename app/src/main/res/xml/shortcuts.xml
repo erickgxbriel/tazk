@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_task"
+        android:shortcutId="shortcut_new_task"
+        android:shortcutLongLabel="@string/shortcut_new_task_long"
+        android:shortcutShortLabel="@string/shortcut_new_task">
+        <intent
+            android:action="com.tazk.app.action.NEW_TASK"
+            android:targetClass="com.tazk.app.MainActivity"
+            android:targetPackage="com.tazk.app" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_note"
+        android:shortcutId="shortcut_new_note"
+        android:shortcutLongLabel="@string/shortcut_new_note_long"
+        android:shortcutShortLabel="@string/shortcut_new_note">
+        <intent
+            android:action="com.tazk.app.action.NEW_NOTE"
+            android:targetClass="com.tazk.app.MainActivity"
+            android:targetPackage="com.tazk.app" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_focus"
+        android:shortcutId="shortcut_start_focus"
+        android:shortcutLongLabel="@string/shortcut_start_focus_long"
+        android:shortcutShortLabel="@string/shortcut_start_focus">
+        <intent
+            android:action="com.tazk.app.action.START_FOCUS"
+            android:targetClass="com.tazk.app.MainActivity"
+            android:targetPackage="com.tazk.app" />
+    </shortcut>
+</shortcuts>

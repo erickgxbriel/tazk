@@ -18,7 +18,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         HabitLogEntity::class,
         SmartFilterEntity::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = true
 )
 @TypeConverters(TazkConverters::class)
@@ -119,6 +119,17 @@ abstract class TazkDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE habits ADD COLUMN section TEXT NOT NULL DEFAULT 'ANYTIME'")
+                db.execSQL("ALTER TABLE habits ADD COLUMN startEpochDay INTEGER DEFAULT NULL")
+                db.execSQL("ALTER TABLE habits ADD COLUMN goalDays INTEGER DEFAULT NULL")
+                db.execSQL("ALTER TABLE habits ADD COLUMN dailyTargetCount INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE habits ADD COLUMN unitLabel TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE habit_logs ADD COLUMN progressCount INTEGER NOT NULL DEFAULT 1")
+            }
+        }
+
         fun build(context: Context): TazkDatabase {
             val appContext = context.applicationContext
             migrateLegacyDatabaseFile(appContext)
@@ -127,7 +138,16 @@ abstract class TazkDatabase : RoomDatabase() {
                 TazkDatabase::class.java,
                 "tazk.db"
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                .addMigrations(
+                    MIGRATION_1_2,
+                    MIGRATION_2_3,
+                    MIGRATION_3_4,
+                    MIGRATION_4_5,
+                    MIGRATION_5_6,
+                    MIGRATION_6_7,
+                    MIGRATION_7_8,
+                    MIGRATION_8_9
+                )
                 .build()
         }
 

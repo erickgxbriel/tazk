@@ -1,0 +1,5 @@
+- New Habits features: time-of-day sections (Morning, Afternoon, Evening, Anytime), finite goal durations (7d, 21d, 30d, 100d, 365d, custom), and daily quantity targets.
+- Habits Overview sheet (Week, Month heatmaps, Record timeline) and Compact/Detailed view toggle.
+- Note editor: tap anywhere in empty body space to focus and start typing.
+- Launcher App Shortcuts (New task, New note, Start focus) and updated monochrome status bar icon.
+- Faster cold-start initialization.

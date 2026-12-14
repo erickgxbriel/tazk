@@ -14,6 +14,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -44,6 +46,8 @@ import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Loop
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.ViewAgenda
+import androidx.compose.material.icons.rounded.ViewHeadline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -80,6 +84,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -88,6 +93,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tazk.app.R
 import com.tazk.app.data.local.HabitEntity
 import com.tazk.app.data.local.HabitFrequencyType
+import com.tazk.app.data.local.HabitSection
 import com.tazk.app.ui.components.FastBottomSheet
 import com.tazk.app.ui.components.TopHeaderBar
 import com.tazk.app.ui.components.obsidianCard
@@ -95,6 +101,10 @@ import com.tazk.app.ui.theme.TazkColors
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.cos
@@ -105,6 +115,8 @@ import kotlinx.coroutines.launch
 fun HabitsScreen(
     viewModel: HabitsViewModel,
     hazeState: HazeState,
+    compactMode: Boolean = false,
+    onToggleCompactMode: () -> Unit = {},
     onOpenSearch: () -> Unit = {},
     onOpenStats: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -112,6 +124,7 @@ fun HabitsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val haptic = LocalHapticFeedback.current
+    var showOverviewSheet by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -132,6 +145,67 @@ fun HabitsScreen(
             onOpenSettings = onOpenSettings
         )
 
+        if (state.habits.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .obsidianCard(shape = RoundedCornerShape(12.dp))
+                        .clickable { showOverviewSheet = true }
+                        .padding(horizontal = 11.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.CalendarMonth,
+                        contentDescription = null,
+                        tint = TazkColors.SilverPrimary,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.habits_overview_btn),
+                        color = TazkColors.SilverPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .obsidianCard(shape = RoundedCornerShape(12.dp), active = compactMode)
+                        .clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onToggleCompactMode()
+                        }
+                        .padding(horizontal = 11.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = if (compactMode) Icons.Rounded.ViewAgenda else Icons.Rounded.ViewHeadline,
+                        contentDescription = null,
+                        tint = TazkColors.SilverPrimary,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Text(
+                        text = stringResource(
+                            if (compactMode) R.string.habits_view_detailed else R.string.habits_view_compact
+                        ),
+                        color = TazkColors.SilverPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+        }
+
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
@@ -147,30 +221,82 @@ fun HabitsScreen(
                     HabitsEmptyState()
                 }
             } else {
-                items(state.habits, key = { it.habit.id }) { item ->
-                    HabitCard(
-                        model = item,
-                        modifier = Modifier.animateItem(),
-                        onCardClick = { viewModel.openEditHabit(item.habit) },
-                        onToggleToday = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            viewModel.toggleCheckIn(
-                                habitId = item.habit.id,
-                                currentlyCompleted = item.isCompletedToday
-                            )
-                        },
-                        onToggleDay = { day ->
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            viewModel.toggleCheckIn(
-                                habitId = item.habit.id,
-                                epochDay = day.epochDay,
-                                currentlyCompleted = day.isCompleted
+                val hasMultipleSections = state.habits.map { it.habit.section }.distinct().size > 1
+                val grouped = if (hasMultipleSections) {
+                    HabitSection.entries.mapNotNull { sec ->
+                        val list = state.habits.filter { it.habit.section == sec }
+                        if (list.isEmpty()) null else sec to list
+                    }
+                } else {
+                    listOf(null to state.habits)
+                }
+
+                grouped.forEach { (section, list) ->
+                    if (section != null) {
+                        item(key = "section_${section.name}") {
+                            Text(
+                                text = sectionLabel(section),
+                                color = TazkColors.SilverSecondary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(top = 6.dp, bottom = 2.dp, start = 4.dp)
                             )
                         }
-                    )
+                    }
+                    items(list, key = { it.habit.id }) { item ->
+                        if (compactMode) {
+                            CompactHabitCard(
+                                model = item,
+                                modifier = Modifier.animateItem(),
+                                onCardClick = { viewModel.openEditHabit(item.habit) },
+                                onToggleToday = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    viewModel.incrementOrToggleCheckIn(
+                                        habit = item.habit,
+                                        currentProgress = item.todayProgressCount
+                                    )
+                                }
+                            )
+                        } else {
+                            HabitCard(
+                                model = item,
+                                modifier = Modifier.animateItem(),
+                                onCardClick = { viewModel.openEditHabit(item.habit) },
+                                onToggleToday = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    viewModel.incrementOrToggleCheckIn(
+                                        habit = item.habit,
+                                        currentProgress = item.todayProgressCount
+                                    )
+                                },
+                                onToggleDay = { day ->
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    viewModel.toggleCheckIn(
+                                        habitId = item.habit.id,
+                                        epochDay = day.epochDay,
+                                        currentlyCompleted = day.isCompleted
+                                    )
+                                }
+                            )
+                        }
+                    }
                 }
             }
         }
+    }
+
+    if (showOverviewSheet) {
+        HabitsOverviewSheet(
+            habits = state.habits,
+            onToggleCheckIn = { habitId, epochDay, currentlyCompleted ->
+                viewModel.toggleCheckIn(
+                    habitId = habitId,
+                    epochDay = epochDay,
+                    currentlyCompleted = currentlyCompleted
+                )
+            },
+            onDismiss = { showOverviewSheet = false }
+        )
     }
 
     if (state.isSheetOpen) {
@@ -180,6 +306,112 @@ fun HabitsScreen(
             onSave = viewModel::saveHabit,
             onDelete = viewModel::deleteHabit
         )
+    }
+}
+
+@Composable
+private fun CompactHabitCard(
+    model: HabitUiModel,
+    modifier: Modifier = Modifier,
+    onCardClick: () -> Unit,
+    onToggleToday: () -> Unit
+) {
+    val habit = model.habit
+    val checkBg by animateColorAsState(
+        targetValue = if (model.isCompletedToday) {
+            TazkColors.SilverPrimary
+        } else {
+            TazkColors.ObsidianElevated
+        },
+        label = "compactHabitCheckBg"
+    )
+    val locale = Locale.getDefault()
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .obsidianCard(shape = RoundedCornerShape(16.dp))
+            .clickable(onClick = onCardClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = habit.name,
+                color = TazkColors.SilverPrimary,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = formatHabitMetaSubtitle(model, locale),
+                    color = TazkColors.SilverSecondary,
+                    fontSize = 11.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (model.currentStreak > 0) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.LocalFireDepartment,
+                            contentDescription = null,
+                            tint = TazkColors.PriorityMedium,
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Text(
+                            text = if (habit.frequencyType == HabitFrequencyType.X_PER_WEEK) {
+                                "${model.currentStreak}w"
+                            } else {
+                                "${model.currentStreak}d"
+                            },
+                            color = TazkColors.SilverPrimary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(checkBg)
+                .border(
+                    width = 1.dp,
+                    color = if (model.isCompletedToday) TazkColors.SilverPrimary else TazkColors.ObsidianBorderActive,
+                    shape = CircleShape
+                )
+                .clickable(onClick = onToggleToday),
+            contentAlignment = Alignment.Center
+        ) {
+            if (habit.dailyTargetCount > 1 && !model.isCompletedToday) {
+                Text(
+                    text = "${model.todayProgressCount}/${habit.dailyTargetCount}",
+                    color = TazkColors.SilverPrimary,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = null,
+                    tint = if (model.isCompletedToday) TazkColors.AmoledBlack else TazkColors.SilverMuted,
+                    modifier = Modifier.size(17.dp)
+                )
+            }
+        }
     }
 }
 
@@ -262,9 +494,11 @@ private fun HabitCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = formatHabitSubtitle(habit, locale),
+                        text = formatHabitMetaSubtitle(model, locale),
                         color = TazkColors.SilverSecondary,
-                        fontSize = 12.sp
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     if (model.currentStreak > 0) {
                         Row(
@@ -342,16 +576,25 @@ private fun HabitCard(
                         .clickable(onClick = onToggleToday),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Check,
-                        contentDescription = null,
-                        tint = if (model.isCompletedToday) {
-                            TazkColors.AmoledBlack
-                        } else {
-                            TazkColors.SilverSecondary
-                        },
-                        modifier = Modifier.size(20.dp)
-                    )
+                    if (habit.dailyTargetCount > 1 && !model.isCompletedToday) {
+                        Text(
+                            text = "${model.todayProgressCount}/${habit.dailyTargetCount}",
+                            color = TazkColors.SilverPrimary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            tint = if (model.isCompletedToday) {
+                                TazkColors.AmoledBlack
+                            } else {
+                                TazkColors.SilverSecondary
+                            },
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         }
@@ -461,7 +704,19 @@ private fun HabitsEmptyState() {
 private fun HabitEditorBottomSheet(
     editingHabit: HabitEntity?,
     onDismiss: () -> Unit,
-    onSave: (String, HabitFrequencyType, Int, Int, Int?, Int?) -> Unit,
+    onSave: (
+        name: String,
+        frequencyType: HabitFrequencyType,
+        daysMask: Int,
+        targetPerWeek: Int,
+        reminderHour: Int?,
+        reminderMinute: Int?,
+        section: HabitSection,
+        startEpochDay: Long?,
+        goalDays: Int?,
+        dailyTargetCount: Int,
+        unitLabel: String
+    ) -> Unit,
     onDelete: (HabitEntity) -> Unit
 ) {
     val context = LocalContext.current
@@ -482,6 +737,33 @@ private fun HabitEditorBottomSheet(
     var targetPerWeek by remember(editingHabit) {
         mutableIntStateOf(editingHabit?.targetPerWeek ?: 3)
     }
+    var section by remember(editingHabit) {
+        mutableStateOf(editingHabit?.section ?: HabitSection.ANYTIME)
+    }
+    val initialGoal = editingHabit?.goalDays
+    val presetGoals = remember { listOf(7, 21, 30, 100, 365) }
+    var goalDays by remember(editingHabit) { mutableStateOf(initialGoal) }
+    var customGoalMode by remember(editingHabit) {
+        mutableStateOf(initialGoal != null && initialGoal !in presetGoals)
+    }
+    var customGoalInput by remember(editingHabit) {
+        mutableStateOf(initialGoal?.toString() ?: "14")
+    }
+    var startEpochDay by remember(editingHabit) {
+        mutableStateOf(editingHabit?.startEpochDay ?: LocalDate.now().toEpochDay())
+    }
+    var showStartDatePicker by remember { mutableStateOf(false) }
+
+    var isQuantityGoal by remember(editingHabit) {
+        mutableStateOf((editingHabit?.dailyTargetCount ?: 1) > 1)
+    }
+    var dailyTargetCount by remember(editingHabit) {
+        mutableIntStateOf((editingHabit?.dailyTargetCount ?: 1).coerceAtLeast(2))
+    }
+    var unitLabel by remember(editingHabit) {
+        mutableStateOf(editingHabit?.unitLabel ?: "")
+    }
+
     var reminderEnabled by remember(editingHabit) {
         mutableStateOf(editingHabit?.reminderHour != null)
     }
@@ -492,6 +774,28 @@ private fun HabitEditorBottomSheet(
         mutableIntStateOf(editingHabit?.reminderMinute ?: 0)
     }
     var showTimePicker by remember { mutableStateOf(false) }
+
+    fun submitHabit() {
+        if (name.isBlank()) return
+        val resolvedGoal = if (customGoalMode) {
+            customGoalInput.toIntOrNull()?.takeIf { it > 0 }
+        } else {
+            goalDays
+        }
+        onSave(
+            name,
+            freqType,
+            daysMask,
+            targetPerWeek,
+            if (reminderEnabled) reminderHour else null,
+            if (reminderEnabled) reminderMinute else null,
+            section,
+            if (resolvedGoal != null) startEpochDay else null,
+            resolvedGoal,
+            if (isQuantityGoal) dailyTargetCount else 1,
+            if (isQuantityGoal) unitLabel else ""
+        )
+    }
 
     val notificationLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -553,18 +857,7 @@ private fun HabitEditorBottomSheet(
                     imeAction = ImeAction.Done
                 ),
                 keyboardActions = KeyboardActions(
-                    onDone = {
-                        if (name.isNotBlank()) {
-                            onSave(
-                                name,
-                                freqType,
-                                daysMask,
-                                targetPerWeek,
-                                if (reminderEnabled) reminderHour else null,
-                                if (reminderEnabled) reminderMinute else null
-                            )
-                        }
-                    }
+                    onDone = { submitHabit() }
                 ),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = TazkColors.SilverPrimary,
@@ -686,6 +979,296 @@ private fun HabitEditorBottomSheet(
 
             Spacer(modifier = Modifier.height(14.dp))
 
+            // Section (Time of day)
+            Text(
+                text = stringResource(R.string.habit_section_label),
+                color = TazkColors.SilverSecondary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                HabitSection.entries.forEach { item ->
+                    val selected = section == item
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (selected) TazkColors.SilverPrimary else TazkColors.ObsidianElevated)
+                            .border(
+                                width = 1.dp,
+                                color = if (selected) TazkColors.SilverPrimary else TazkColors.ObsidianBorder,
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            .clickable { section = item }
+                            .padding(horizontal = 12.dp, vertical = 7.dp)
+                    ) {
+                        Text(
+                            text = sectionLabel(item),
+                            color = if (selected) TazkColors.AmoledBlack else TazkColors.SilverSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Goal Duration (Forever vs finite days)
+            Text(
+                text = stringResource(R.string.habit_goal_days_label),
+                color = TazkColors.SilverSecondary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val foreverSelected = !customGoalMode && goalDays == null
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (foreverSelected) TazkColors.SilverPrimary else TazkColors.ObsidianElevated)
+                        .border(
+                            width = 1.dp,
+                            color = if (foreverSelected) TazkColors.SilverPrimary else TazkColors.ObsidianBorder,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        .clickable {
+                            customGoalMode = false
+                            goalDays = null
+                        }
+                        .padding(horizontal = 12.dp, vertical = 7.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.habit_goal_forever),
+                        color = if (foreverSelected) TazkColors.AmoledBlack else TazkColors.SilverSecondary,
+                        fontSize = 12.sp,
+                        fontWeight = if (foreverSelected) FontWeight.SemiBold else FontWeight.Normal
+                    )
+                }
+                presetGoals.forEach { days ->
+                    val selected = !customGoalMode && goalDays == days
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (selected) TazkColors.SilverPrimary else TazkColors.ObsidianElevated)
+                            .border(
+                                width = 1.dp,
+                                color = if (selected) TazkColors.SilverPrimary else TazkColors.ObsidianBorder,
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            .clickable {
+                                customGoalMode = false
+                                goalDays = days
+                            }
+                            .padding(horizontal = 12.dp, vertical = 7.dp)
+                    ) {
+                        Text(
+                            text = "${days}d",
+                            color = if (selected) TazkColors.AmoledBlack else TazkColors.SilverSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (customGoalMode) TazkColors.SilverPrimary else TazkColors.ObsidianElevated)
+                        .border(
+                            width = 1.dp,
+                            color = if (customGoalMode) TazkColors.SilverPrimary else TazkColors.ObsidianBorder,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        .clickable { customGoalMode = true }
+                        .padding(horizontal = 12.dp, vertical = 7.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.habit_goal_custom),
+                        color = if (customGoalMode) TazkColors.AmoledBlack else TazkColors.SilverSecondary,
+                        fontSize = 12.sp,
+                        fontWeight = if (customGoalMode) FontWeight.SemiBold else FontWeight.Normal
+                    )
+                }
+            }
+
+            if (customGoalMode || goalDays != null) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (customGoalMode) {
+                        OutlinedTextField(
+                            value = customGoalInput,
+                            onValueChange = { value ->
+                                customGoalInput = value.filter { it.isDigit() }.take(4)
+                            },
+                            singleLine = true,
+                            label = {
+                                Text(
+                                    text = stringResource(R.string.habit_goal_custom_days),
+                                    fontSize = 11.5.sp
+                                )
+                            },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = TazkColors.SilverPrimary,
+                                unfocusedTextColor = TazkColors.SilverPrimary,
+                                cursorColor = TazkColors.SilverPrimary,
+                                focusedBorderColor = TazkColors.ObsidianBorderActive,
+                                unfocusedBorderColor = TazkColors.ObsidianBorder,
+                                focusedLabelColor = TazkColors.SilverSecondary,
+                                unfocusedLabelColor = TazkColors.SilverMuted
+                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    val startDateFormatted = remember(startEpochDay, locale) {
+                        LocalDate.ofEpochDay(startEpochDay)
+                            .format(DateTimeFormatter.ofPattern("d MMM", locale))
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .obsidianCard(shape = RoundedCornerShape(12.dp), elevated = true)
+                            .clickable { showStartDatePicker = true }
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.habit_start_date_fmt, startDateFormatted),
+                            color = TazkColors.SilverPrimary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Daily Target (Simple check vs Quantity)
+            Text(
+                text = stringResource(R.string.habit_target_label),
+                color = TazkColors.SilverSecondary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(
+                    false to stringResource(R.string.habit_target_simple),
+                    true to stringResource(R.string.habit_target_quantity)
+                ).forEach { (qtyMode, label) ->
+                    val selected = isQuantityGoal == qtyMode
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (selected) TazkColors.SilverPrimary else TazkColors.ObsidianElevated)
+                            .border(
+                                width = 1.dp,
+                                color = if (selected) TazkColors.SilverPrimary else TazkColors.ObsidianBorder,
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            .clickable { isQuantityGoal = qtyMode }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label,
+                            color = if (selected) TazkColors.AmoledBlack else TazkColors.SilverSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                        )
+                    }
+                }
+            }
+
+            if (isQuantityGoal) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .obsidianCard(shape = RoundedCornerShape(12.dp), elevated = true)
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(
+                            onClick = { if (dailyTargetCount > 2) dailyTargetCount-- },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Remove,
+                                contentDescription = null,
+                                tint = TazkColors.SilverPrimary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        Text(
+                            text = "$dailyTargetCount",
+                            color = TazkColors.SilverPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 8.dp)
+                        )
+                        IconButton(
+                            onClick = { if (dailyTargetCount < 99) dailyTargetCount++ },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = null,
+                                tint = TazkColors.SilverPrimary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                    OutlinedTextField(
+                        value = unitLabel,
+                        onValueChange = { unitLabel = it.take(18) },
+                        placeholder = {
+                            Text(
+                                text = stringResource(R.string.habit_unit_placeholder),
+                                color = TazkColors.SilverMuted,
+                                fontSize = 12.5.sp
+                            )
+                        },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = TazkColors.SilverPrimary,
+                            unfocusedTextColor = TazkColors.SilverPrimary,
+                            cursorColor = TazkColors.SilverPrimary,
+                            focusedBorderColor = TazkColors.ObsidianBorderActive,
+                            unfocusedBorderColor = TazkColors.ObsidianBorder
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -787,16 +1370,7 @@ private fun HabitEditorBottomSheet(
                             if (canSave) TazkColors.SilverPrimary
                             else TazkColors.ObsidianElevated
                         )
-                        .clickable(enabled = canSave) {
-                            onSave(
-                                name,
-                                freqType,
-                                daysMask,
-                                targetPerWeek,
-                                if (reminderEnabled) reminderHour else null,
-                                if (reminderEnabled) reminderMinute else null
-                            )
-                        }
+                        .clickable(enabled = canSave) { submitHabit() }
                         .padding(horizontal = 24.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -840,6 +1414,71 @@ private fun HabitEditorBottomSheet(
             }
         )
     }
+
+    if (showStartDatePicker) {
+        val initialMillis = remember(startEpochDay) {
+            LocalDate.ofEpochDay(startEpochDay)
+                .atStartOfDay(ZoneOffset.UTC)
+                .toInstant()
+                .toEpochMilli()
+        }
+        val datePickerState = androidx.compose.material3.rememberDatePickerState(
+            initialSelectedDateMillis = initialMillis
+        )
+        androidx.compose.material3.DatePickerDialog(
+            onDismissRequest = { showStartDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    datePickerState.selectedDateMillis?.let { millis ->
+                        startEpochDay = Instant.ofEpochMilli(millis)
+                            .atZone(ZoneOffset.UTC)
+                            .toLocalDate()
+                            .toEpochDay()
+                    }
+                    showStartDatePicker = false
+                }) {
+                    Text(stringResource(R.string.action_save), color = TazkColors.SilverPrimary)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showStartDatePicker = false }) {
+                    Text(stringResource(R.string.action_delete), color = TazkColors.SilverSecondary)
+                }
+            }
+        ) {
+            androidx.compose.material3.DatePicker(state = datePickerState)
+        }
+    }
+}
+
+@Composable
+private fun sectionLabel(section: HabitSection): String = when (section) {
+    HabitSection.MORNING -> stringResource(R.string.habit_section_morning)
+    HabitSection.AFTERNOON -> stringResource(R.string.habit_section_afternoon)
+    HabitSection.EVENING -> stringResource(R.string.habit_section_evening)
+    HabitSection.ANYTIME -> stringResource(R.string.habit_section_anytime)
+}
+
+@Composable
+private fun formatHabitMetaSubtitle(model: HabitUiModel, locale: Locale): String {
+    val habit = model.habit
+    val base = formatHabitSubtitle(habit, locale)
+    val parts = buildList {
+        add(base)
+        if (habit.dailyTargetCount > 1) {
+            val unitSuffix = if (habit.unitLabel.isNotBlank()) " ${habit.unitLabel}" else ""
+            add("${model.todayProgressCount}/${habit.dailyTargetCount}$unitSuffix")
+        }
+        if (habit.goalDays != null) {
+            val goalText = if (model.isGoalReached) {
+                stringResource(R.string.habit_goal_reached_fmt, habit.goalDays)
+            } else {
+                "${model.goalCompletedDays}/${habit.goalDays}d"
+            }
+            add(goalText)
+        }
+    }
+    return parts.joinToString(" • ")
 }
 
 @Composable

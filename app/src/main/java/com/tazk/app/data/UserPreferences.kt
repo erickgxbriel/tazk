@@ -47,6 +47,9 @@ class UserPreferences(context: Context) {
     private val _notesGridEnabled = MutableStateFlow(prefs.getBoolean(KEY_NOTES_GRID_ENABLED, false))
     val notesGridEnabled: StateFlow<Boolean> = _notesGridEnabled.asStateFlow()
 
+    private val _habitsCompactMode = MutableStateFlow(prefs.getBoolean(KEY_HABITS_COMPACT_MODE, false))
+    val habitsCompactMode: StateFlow<Boolean> = _habitsCompactMode.asStateFlow()
+
     fun setUserName(name: String) {
         val cleaned = name.trim()
         prefs.edit().putString(KEY_USER_NAME, cleaned).apply()
@@ -88,6 +91,11 @@ class UserPreferences(context: Context) {
         _notesGridEnabled.value = enabled
     }
 
+    fun setHabitsCompactMode(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_HABITS_COMPACT_MODE, enabled).apply()
+        _habitsCompactMode.value = enabled
+    }
+
     private companion object {
         const val KEY_USER_NAME = "user_name"
         const val KEY_FOCUS_ALERT_MODE = "focus_alert_mode"
@@ -97,5 +105,6 @@ class UserPreferences(context: Context) {
         const val KEY_AUTO_BACKUP_ENABLED = "auto_backup_enabled"
         const val KEY_LAST_BACKUP_MILLIS = "last_backup_millis"
         const val KEY_NOTES_GRID_ENABLED = "notes_grid_enabled"
+        const val KEY_HABITS_COMPACT_MODE = "habits_compact_mode"
     }
 }

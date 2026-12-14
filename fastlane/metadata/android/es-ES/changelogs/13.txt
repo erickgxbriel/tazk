@@ -1,0 +1,5 @@
+- Nuevas funciones en Hábitos: secciones por momento del día, días de meta definidos (7d, 21d, 30d, 100d, 365d, personalizado) y objetivo diario por cantidad.
+- Vista general de Hábitos (Semana, Mes y Registro) y modo Compacto/Detallado.
+- Editor de notas: toca cualquier espacio vacío para enfocar y seguir escribiendo.
+- App Shortcuts en el launcher (Nueva tarea, Nueva nota, Iniciar enfoque) y nuevo icono de notificación.
+- Inicio más rápido.

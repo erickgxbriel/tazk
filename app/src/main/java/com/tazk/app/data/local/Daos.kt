@@ -230,8 +230,11 @@ interface HabitDao {
     @Query("DELETE FROM habits")
     suspend fun deleteAllHabits()
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertLog(log: HabitLogEntity)
+
+    @Query("SELECT * FROM habit_logs WHERE habitId = :habitId AND epochDay = :epochDay LIMIT 1")
+    suspend fun getLogForDay(habitId: Long, epochDay: Long): HabitLogEntity?
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAllLogs(logs: List<HabitLogEntity>)
