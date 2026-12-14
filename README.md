@@ -1,15 +1,18 @@
 <div align="center">
 
+<img src="fastlane/metadata/android/en-US/images/icon.png" width="88" alt="Tazk" />
+
 # Tazk
 
-**A minimalist, privacy-first Android task, agenda, focus, and habit tracker.**  
-Built with **Kotlin + Jetpack Compose** on pure **AMOLED black (`#000000`)** with **Liquid Glass** surfaces.
+**Your tasks, notes, focus & habits. Zero noise.**  
+A fast, 100% offline Android productivity suite built with **Kotlin + Jetpack Compose** in pure **AMOLED black (`#000000`)**.
 
-[![Download Latest Release](https://img.shields.io/github/v/release/erickgxbriel/tazk?include_prereleases&label=Download&color=F5F5F7&style=for-the-badge&logo=android&logoColor=000000)](https://github.com/erickgxbriel/tazk/releases)
-[![Get it on Obtainium](https://img.shields.io/badge/Obtainium-Add%20App-161618?style=for-the-badge&logo=android&logoColor=F5F5F7)](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%7B%22id%22%3A%22com.tazk.app%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Ferickgxbriel%2Ftazk%22%2C%22author%22%3A%22erickgxbriel%22%2C%22name%22%3A%22Tazk%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%7D%22%7D)
+[![Download Latest Release](https://img.shields.io/github/v/release/erickgxbriel/tazk?label=Download%20APK&color=E8EAED&style=for-the-badge&logo=github&logoColor=000000)](https://github.com/erickgxbriel/tazk/releases)
+[![Get it on Obtainium](https://img.shields.io/badge/Obtainium-Add%20App-161618?style=for-the-badge&logo=android&logoColor=E8EAED)](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%7B%22id%22%3A%22com.tazk.app%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Ferickgxbriel%2Ftazk%22%2C%22author%22%3A%22erickgxbriel%22%2C%22name%22%3A%22Tazk%22%7D)
+[![How to Use](https://img.shields.io/badge/Guide-How%20to%20Use-18181B?style=for-the-badge)](docs/GUIA_DE_USO.md)
 
-![Android 13+](https://img.shields.io/badge/Android-13%2B%20(API%2033%2B)-000000?style=flat-square&logo=android&logoColor=F5F5F7)
-![Kotlin](https://img.shields.io/badge/Kotlin-2.1-000000?style=flat-square&logo=kotlin&logoColor=F5F5F7)
+![Android 13+](https://img.shields.io/badge/Android-13%2B%20(API%2033%2B)-000000?style=flat-square&logo=android&logoColor=E8EAED)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.1-000000?style=flat-square&logo=kotlin&logoColor=E8EAED)
 ![Offline First](https://img.shields.io/badge/Offline--First-No%20Internet%20Permission-000000?style=flat-square)
 ![License: AGPLv3](https://img.shields.io/badge/License-AGPLv3-000000?style=flat-square)
 
@@ -18,17 +21,54 @@ Built with **Kotlin + Jetpack Compose** on pure **AMOLED black (`#000000`)** wit
 ---
 
 <p align="center">
-  <img src="docs/screenshots/poster-hero.png" width="100%" alt="Tazk Overview" />
+  <img src="docs/screenshots/showcase-v06-hero.png" width="100%" alt="Tazk Overview" />
 </p>
+
+## Screenshots
 
 <table width="100%">
   <tr>
-    <td width="25%" align="center"><img src="docs/screenshots/poster-tasks.png" width="100%" alt="Tasks & Natural Language" /></td>
-    <td width="25%" align="center"><img src="docs/screenshots/poster-notes.png" width="100%" alt="Rich Notes & Checklists" /></td>
-    <td width="25%" align="center"><img src="docs/screenshots/poster-calendar.png" width="100%" alt="Calendar & Time Blocking" /></td>
-    <td width="25%" align="center"><img src="docs/screenshots/poster-habits.png" width="100%" alt="Habits & Goals" /></td>
+    <th width="25%" align="center">Tasks &amp; Natural Language</th>
+    <th width="25%" align="center">Built-in Rich Notes</th>
+    <th width="25%" align="center">Calendar &amp; Time Blocking</th>
+    <th width="25%" align="center">Habits &amp; Goals</th>
+  </tr>
+  <tr>
+    <td width="25%" align="center"><img src="docs/screenshots/showcase-v06-tasks.png" width="100%" alt="Tasks & Natural Language" /></td>
+    <td width="25%" align="center"><img src="docs/screenshots/showcase-v06-notes.png" width="100%" alt="Built-in Rich Notes" /></td>
+    <td width="25%" align="center"><img src="docs/screenshots/showcase-v06-calendar.png" width="100%" alt="Calendar & Time Blocking" /></td>
+    <td width="25%" align="center"><img src="docs/screenshots/showcase-v06-habits.png" width="100%" alt="Habits & Goals" /></td>
   </tr>
 </table>
+
+<details>
+<summary>More screens: Pomodoro Focus &amp; Habits Overview (Week · Month · Record)</summary>
+<br />
+<table width="100%">
+  <tr>
+    <th width="50%" align="center">Pomodoro Focus</th>
+    <th width="50%" align="center">Habits Overview</th>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/screenshots/showcase-v06-focus.png" width="60%" alt="Pomodoro Focus" /></td>
+    <td width="50%" align="center"><img src="docs/screenshots/showcase-v06-habits-overview.png" width="60%" alt="Habits Overview" /></td>
+  </tr>
+</table>
+</details>
+
+---
+
+## Smart Input (Natural Language)
+
+Type naturally right inside the task title — Tazk extracts dates, times, durations, priorities, and tags automatically:
+
+| Example | Extracted Result |
+| :--- | :--- |
+| `Pay bill 14:30 !high #finance` | Today • `14:30` • High priority • `#finance` |
+| `Study Kotlin 14:00-15:30 tomorrow` | Tomorrow • `14:00` (`90 min` Time Block on Calendar) |
+| `Dentist friday 10h #health` | Next Friday • `10:00` • `#health` |
+
+> Full documentation available in [`docs/GUIA_DE_USO.md`](docs/GUIA_DE_USO.md).
 
 ---
 
