@@ -517,12 +517,45 @@ input {
   flex-wrap: wrap;
 }
 
+.crypto-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.crypto-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid var(--obsidian-border-active);
+  background: var(--obsidian-card);
+}
+
+.crypto-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.crypto-icon-usdt {
+  color: #26a17b;
+}
+
+.crypto-icon-btc {
+  color: #f7931a;
+}
+
 .crypto-info {
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  flex: 1 1 260px;
+  flex: 1;
 }
 
 .crypto-badge {
