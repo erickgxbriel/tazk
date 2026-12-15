@@ -38,6 +38,7 @@ const I18N = {
     support_desc: "Tazk has no subscriptions, no ads, and no tracking. If it helps your daily routine, consider supporting independent development on Ko-fi or via crypto.",
     support_cta: "Support on Ko-fi",
     crypto_warn: "Send USDT on the Polygon network only",
+    btc_warn: "Send BTC on the Bitcoin network only",
     copy_btn: "Copy",
     copied_btn: "Copied!",
     docs_toc: "Contents",
@@ -98,6 +99,7 @@ const I18N = {
     support_desc: "O Tazk não tem assinaturas, anúncios ou rastreamento. Se ele ajuda na sua rotina, considere apoiar o desenvolvimento independente no Ko-fi ou via cripto.",
     support_cta: "Apoiar no Ko-fi",
     crypto_warn: "Envie USDT apenas pela rede Polygon",
+    btc_warn: "Envie BTC apenas pela rede Bitcoin",
     copy_btn: "Copiar",
     copied_btn: "Copiado!",
     docs_toc: "Índice",
@@ -158,6 +160,7 @@ const I18N = {
     support_desc: "Tazk no tiene suscripciones, anuncios ni rastreo. Si te ayuda en tu día a día, considera apoyar el desarrollo independiente en Ko-fi o vía cripto.",
     support_cta: "Apoyar en Ko-fi",
     crypto_warn: "Envía USDT solo por la red Polygon",
+    btc_warn: "Envía BTC solo por la red Bitcoin",
     copy_btn: "Copiar",
     copied_btn: "¡Copiado!",
     docs_toc: "Contenido",
@@ -586,20 +589,21 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  document.getElementById("copyUsdtBtn")?.addEventListener("click", async (e) => {
-    const btn = e.currentTarget;
-    const addr = btn.getAttribute("data-copy");
-    if (!addr) return;
-    try {
-      await navigator.clipboard.writeText(addr);
-      const span = btn.querySelector("span");
-      if (span) {
-        span.textContent = I18N[currentLang].copied_btn;
-        setTimeout(() => {
-          span.textContent = I18N[currentLang].copy_btn;
-        }, 1800);
-      }
-    } catch (_) {}
+  document.querySelectorAll(".crypto-copy-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const addr = btn.getAttribute("data-copy");
+      if (!addr) return;
+      try {
+        await navigator.clipboard.writeText(addr);
+        const span = btn.querySelector("span");
+        if (span) {
+          span.textContent = I18N[currentLang].copied_btn;
+          setTimeout(() => {
+            span.textContent = I18N[currentLang].copy_btn;
+          }, 1800);
+        }
+      } catch (_) {}
+    });
   });
 
   setLanguage(currentLang);

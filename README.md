@@ -156,6 +156,7 @@ Tazk is 100% free, open source, and ad-free. If it helps your daily routine, you
 
 - **Ko-fi:** [ko-fi.com/erickgxbriel](https://ko-fi.com/erickgxbriel)
 - **USDT (Polygon network only):** `0xc52EBedD9D9dDaEc8bF67A255a469fA30010a682`
+- **Bitcoin (BTC network only):** `3HUkYALoCuX4Ue2QX66KusLcjH7FkJMHBE`
 
 ---
 
