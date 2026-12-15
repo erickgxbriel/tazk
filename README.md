@@ -11,6 +11,7 @@ A fast, 100% offline Android productivity suite built with **Kotlin + Jetpack Co
 [![Download Latest Release](https://img.shields.io/github/v/release/erickgxbriel/tazk?label=Download%20APK&color=E8EAED&style=for-the-badge&logo=github&logoColor=000000)](https://github.com/erickgxbriel/tazk/releases)
 [![Get it on Obtainium](https://img.shields.io/badge/Obtainium-Add%20App-161618?style=for-the-badge&logo=android&logoColor=E8EAED)](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%7B%22id%22%3A%22com.tazk.app%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Ferickgxbriel%2Ftazk%22%2C%22author%22%3A%22erickgxbriel%22%2C%22name%22%3A%22Tazk%22%7D)
 [![How to Use](https://img.shields.io/badge/Guide-How%20to%20Use-18181B?style=for-the-badge)](docs/GUIA_DE_USO.md)
+[![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20Tazk-18181B?style=for-the-badge&logo=ko-fi&logoColor=E8EAED)](https://ko-fi.com/erickgxbriel)
 
 ![Android 13+](https://img.shields.io/badge/Android-13%2B%20(API%2033%2B)-000000?style=flat-square&logo=android&logoColor=E8EAED)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.1-000000?style=flat-square&logo=kotlin&logoColor=E8EAED)

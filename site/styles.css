@@ -467,6 +467,38 @@ input {
   color: var(--silver-secondary);
 }
 
+/* Support Section */
+.support-section {
+  padding: 0 16px 56px;
+}
+
+.support-card {
+  padding: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.support-copy {
+  flex: 1 1 320px;
+}
+
+.support-copy h2 {
+  font-size: clamp(19px, 3vw, 22px);
+  margin-bottom: 6px;
+}
+
+.support-copy p {
+  font-size: 14px;
+  color: var(--silver-secondary);
+}
+
+.support-btn {
+  flex-shrink: 0;
+}
+
 /* Documentation Layout */
 .docs-layout {
   display: grid;
