@@ -150,6 +150,15 @@ keyPassword=your_key_password
 
 ---
 
+## Support
+
+Tazk is 100% free, open source, and ad-free. If it helps your daily routine, you can support development via:
+
+- **Ko-fi:** [ko-fi.com/erickgxbriel](https://ko-fi.com/erickgxbriel)
+- **USDT (Polygon network only):** `0xc52EBedD9D9dDaEc8bF67A255a469fA30010a682`
+
+---
+
 ## License
 
 Released under the [GNU Affero General Public License v3.0 (AGPLv3)](LICENSE).

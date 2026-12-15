@@ -35,8 +35,11 @@ const I18N = {
     f6_desc: "Zero cloud lock-in. Export/import JSON backups anytime or pick a local folder for automatic scheduled backups, plus 4 home-screen widgets.",
     support_eyebrow: "SUPPORT DEVELOPMENT",
     support_title: "Keep Tazk 100% free & ad-free",
-    support_desc: "Tazk has no subscriptions, no ads, and no tracking. If it helps your daily routine, consider supporting independent development on Ko-fi.",
+    support_desc: "Tazk has no subscriptions, no ads, and no tracking. If it helps your daily routine, consider supporting independent development on Ko-fi or via crypto.",
     support_cta: "Support on Ko-fi",
+    crypto_warn: "Send USDT on the Polygon network only",
+    copy_btn: "Copy",
+    copied_btn: "Copied!",
     docs_toc: "Contents",
     doc_s1_nav: "1. Interface & Navigation",
     doc_s2_nav: "2. Tasks & Text Shortcuts",
@@ -92,8 +95,11 @@ const I18N = {
     f6_desc: "Sem prisão em nuvem. Exporte/importe JSON quando quiser ou escolha uma pasta local para backups automáticos, além de 4 widgets.",
     support_eyebrow: "APOIE O PROJETO",
     support_title: "Mantenha o Tazk 100% gratuito e sem anúncios",
-    support_desc: "O Tazk não tem assinaturas, anúncios ou rastreamento. Se ele ajuda na sua rotina, considere apoiar o desenvolvimento independente no Ko-fi.",
+    support_desc: "O Tazk não tem assinaturas, anúncios ou rastreamento. Se ele ajuda na sua rotina, considere apoiar o desenvolvimento independente no Ko-fi ou via cripto.",
     support_cta: "Apoiar no Ko-fi",
+    crypto_warn: "Envie USDT apenas pela rede Polygon",
+    copy_btn: "Copiar",
+    copied_btn: "Copiado!",
     docs_toc: "Índice",
     doc_s1_nav: "1. Interface e Navegação",
     doc_s2_nav: "2. Tarefas e Atalhos de Texto",
@@ -149,8 +155,11 @@ const I18N = {
     f6_desc: "Sin dependencia de la nube. Exporta/importa copias JSON o elige una carpeta local para respaldos automáticos, más 4 widgets.",
     support_eyebrow: "APOYA EL PROYECTO",
     support_title: "Mantén Tazk 100% gratis y sin anuncios",
-    support_desc: "Tazk no tiene suscripciones, anuncios ni rastreo. Si te ayuda en tu día a día, considera apoyar el desarrollo independiente en Ko-fi.",
+    support_desc: "Tazk no tiene suscripciones, anuncios ni rastreo. Si te ayuda en tu día a día, considera apoyar el desarrollo independiente en Ko-fi o vía cripto.",
     support_cta: "Apoyar en Ko-fi",
+    crypto_warn: "Envía USDT solo por la red Polygon",
+    copy_btn: "Copiar",
+    copied_btn: "¡Copiado!",
     docs_toc: "Contenido",
     doc_s1_nav: "1. Interfaz y Navegación",
     doc_s2_nav: "2. Tareas y Atajos de Texto",
@@ -575,6 +584,22 @@ document.addEventListener("DOMContentLoaded", () => {
       inp.value = chip.getAttribute("data-sample");
       renderNlpDemo();
     });
+  });
+
+  document.getElementById("copyUsdtBtn")?.addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    const addr = btn.getAttribute("data-copy");
+    if (!addr) return;
+    try {
+      await navigator.clipboard.writeText(addr);
+      const span = btn.querySelector("span");
+      if (span) {
+        span.textContent = I18N[currentLang].copied_btn;
+        setTimeout(() => {
+          span.textContent = I18N[currentLang].copy_btn;
+        }, 1800);
+      }
+    } catch (_) {}
   });
 
   setLanguage(currentLang);

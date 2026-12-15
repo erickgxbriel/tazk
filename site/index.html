@@ -168,15 +168,28 @@
       <!-- SUPPORT SECTION -->
       <section class="support-section container">
         <div class="obsidian-card support-card">
-          <div class="support-copy">
-            <span class="section-eyebrow" data-i18n="support_eyebrow">SUPPORT DEVELOPMENT</span>
-            <h2 data-i18n="support_title">Keep Tazk 100% free &amp; ad-free</h2>
-            <p data-i18n="support_desc">Tazk has no subscriptions, no ads, and no tracking. If it helps your daily routine, consider supporting independent development on Ko-fi.</p>
+          <div class="support-top">
+            <div class="support-copy">
+              <span class="section-eyebrow" data-i18n="support_eyebrow">SUPPORT DEVELOPMENT</span>
+              <h2 data-i18n="support_title">Keep Tazk 100% free &amp; ad-free</h2>
+              <p data-i18n="support_desc">Tazk has no subscriptions, no ads, and no tracking. If it helps your daily routine, consider supporting independent development on Ko-fi or via crypto.</p>
+            </div>
+            <a href="https://ko-fi.com/erickgxbriel" target="_blank" rel="noopener" class="btn btn-primary support-btn">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+              <span data-i18n="support_cta">Support on Ko-fi</span>
+            </a>
           </div>
-          <a href="https://ko-fi.com/erickgxbriel" target="_blank" rel="noopener" class="btn btn-primary support-btn">
-            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
-            <span data-i18n="support_cta">Support on Ko-fi</span>
-          </a>
+
+          <div class="crypto-box">
+            <div class="crypto-info">
+              <span class="crypto-badge">USDT • Polygon</span>
+              <code class="crypto-addr" id="usdtAddress">0xc52EBedD9D9dDaEc8bF67A255a469fA30010a682</code>
+              <span class="crypto-warn" data-i18n="crypto_warn">Send USDT on the Polygon network only</span>
+            </div>
+            <button type="button" class="btn btn-secondary crypto-copy-btn" id="copyUsdtBtn" data-copy="0xc52EBedD9D9dDaEc8bF67A255a469fA30010a682">
+              <span data-i18n="copy_btn">Copy</span>
+            </button>
+          </div>
         </div>
       </section>
     </section>
