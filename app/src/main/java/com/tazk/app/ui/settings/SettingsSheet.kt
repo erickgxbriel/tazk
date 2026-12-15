@@ -507,6 +507,11 @@ fun SettingsSheet(
                                     }
                                 }
                             }
+                            Text(
+                                text = stringResource(R.string.settings_support_networks),
+                                color = TazkColors.SilverMuted,
+                                fontSize = 10.5.sp
+                            )
                         }
                     }
 

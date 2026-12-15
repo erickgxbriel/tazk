@@ -344,8 +344,9 @@
     <string name="habit_target_quantity">Quantidade</string>
     <string name="habit_unit_placeholder">Unidade (ex.: copos, min)</string>
     <string name="settings_support_section">Apoiar o Tazk</string>
-    <string name="settings_support_hint">100% gratuito e sem anúncios. Apoie se puder:</string>
-    <string name="msg_copied_usdt">USDT (Polygon) copiado</string>
-    <string name="msg_copied_btc">BTC (rede Bitcoin) copiado</string>
+    <string name="settings_support_hint">100% gratuito e sem anúncios. Apoie o desenvolvimento:</string>
+    <string name="settings_support_networks">USDT: rede Polygon • BTC: rede Bitcoin • Binance Pay</string>
+    <string name="msg_copied_usdt">USDT copiado — apenas rede Polygon</string>
+    <string name="msg_copied_btc">BTC copiado — apenas rede Bitcoin</string>
     <string name="msg_copied_binance">Binance Pay ID copiado</string>
 </resources>
