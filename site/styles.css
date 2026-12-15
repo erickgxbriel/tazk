@@ -550,6 +550,10 @@ input {
   color: #f7931a;
 }
 
+.crypto-icon-binance {
+  color: #f0b90b;
+}
+
 .crypto-info {
   display: flex;
   flex-direction: column;
