@@ -343,4 +343,9 @@
     <string name="habit_target_simple">Simple check</string>
     <string name="habit_target_quantity">Quantity</string>
     <string name="habit_unit_placeholder">Unit (e.g. cups, min)</string>
+    <string name="settings_support_section">Support Tazk</string>
+    <string name="settings_support_hint">100% free &amp; ad-free. Support if you can:</string>
+    <string name="msg_copied_usdt">USDT (Polygon) copied</string>
+    <string name="msg_copied_btc">BTC (Bitcoin network) copied</string>
+    <string name="msg_copied_binance">Binance Pay ID copied</string>
 </resources>

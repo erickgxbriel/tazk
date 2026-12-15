@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.AlarmManager
 import android.app.LocaleManager
 import android.app.NotificationManager
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -141,6 +143,9 @@ fun SettingsSheet(
     val msgImported = stringResource(R.string.msg_backup_imported)
     val msgBackupError = stringResource(R.string.msg_backup_error)
     val msgAutoBackupReady = stringResource(R.string.msg_auto_backup_ready)
+    val msgCopiedUsdt = stringResource(R.string.msg_copied_usdt)
+    val msgCopiedBtc = stringResource(R.string.msg_copied_btc)
+    val msgCopiedBinance = stringResource(R.string.msg_copied_binance)
 
     val notifPermLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -422,6 +427,86 @@ fun SettingsSheet(
                                 checked = autoStartNextPomodoro,
                                 onCheckedChange = userPreferences::setAutoStartNextPomodoro
                             )
+                        }
+
+                        // Subtle Support card at the bottom of General
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .obsidianCard(shape = RoundedCornerShape(18.dp))
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.settings_support_section),
+                                color = TazkColors.SilverSecondary,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_support_hint),
+                                color = TazkColors.SilverMuted,
+                                fontSize = 11.5.sp
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                fun copyAndNotify(label: String, value: String, msg: String) {
+                                    val cm = context.getSystemService(ClipboardManager::class.java)
+                                    cm?.setPrimaryClip(ClipData.newPlainText(label, value))
+                                    onShowMessage(msg)
+                                }
+                                listOf(
+                                    "Ko-fi" to {
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(Intent.ACTION_VIEW, Uri.parse("https://ko-fi.com/erickgxbriel"))
+                                            )
+                                        }
+                                        Unit
+                                    },
+                                    "USDT" to {
+                                        copyAndNotify(
+                                            "USDT (Polygon)",
+                                            "0xc52EBedD9D9dDaEc8bF67A255a469fA30010a682",
+                                            msgCopiedUsdt
+                                        )
+                                    },
+                                    "BTC" to {
+                                        copyAndNotify(
+                                            "Bitcoin (BTC)",
+                                            "3HUkYALoCuX4Ue2QX66KusLcjH7FkJMHBE",
+                                            msgCopiedBtc
+                                        )
+                                    },
+                                    "Binance" to {
+                                        copyAndNotify(
+                                            "Binance Pay ID",
+                                            "962125055",
+                                            msgCopiedBinance
+                                        )
+                                    }
+                                ).forEach { (title, action) ->
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(34.dp)
+                                            .obsidianCard(shape = RoundedCornerShape(10.dp), elevated = true)
+                                            .clickable(onClick = action),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = title,
+                                            color = TazkColors.SilverPrimary,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
 
