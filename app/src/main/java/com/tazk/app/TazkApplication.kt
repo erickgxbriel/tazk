@@ -12,10 +12,19 @@ class TazkApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // Pre-warm preferences and Room database off the main thread during cold start.
+        // Pre-warm preferences and Room database off the main thread during cold start,
+        // and re-sync reminders so legacy AlarmClock entries are migrated to exact alarms.
         appScope.launch {
             container.userPreferences
-            container.repository
+            val repo = container.repository
+            runCatching {
+                repo.getHabitsWithReminders().forEach { habit ->
+                    container.habitReminderScheduler.schedule(habit)
+                }
+                repo.getScheduledActiveTasks().forEach { task ->
+                    container.taskReminderScheduler.schedule(task)
+                }
+            }
         }
     }
 }

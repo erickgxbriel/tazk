@@ -38,18 +38,26 @@ class TaskReminderScheduler(private val context: Context) {
             val pendingIntent = buildPendingIntent(task.id, task.title, offsetMinutes)
 
             if (alarmManager.canScheduleExactAlarms()) {
-                val showIntent = PendingIntent.getActivity(
-                    context,
-                    (10_000 + task.id).toInt(),
-                    Intent(context, MainActivity::class.java).apply {
-                        flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
-                    },
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-                alarmManager.setAlarmClock(
-                    AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent),
-                    pendingIntent
-                )
+                if (task.isAlarm) {
+                    val showIntent = PendingIntent.getActivity(
+                        context,
+                        (10_000 + task.id).toInt(),
+                        Intent(context, MainActivity::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
+                        },
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                    alarmManager.setAlarmClock(
+                        AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent),
+                        pendingIntent
+                    )
+                } else {
+                    alarmManager.setExactAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        triggerAtMillis,
+                        pendingIntent
+                    )
+                }
             } else {
                 alarmManager.setAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
@@ -66,18 +74,26 @@ class TaskReminderScheduler(private val context: Context) {
         val pendingIntent = buildPendingIntent(task.id, task.title, 0)
 
         if (alarmManager.canScheduleExactAlarms()) {
-            val showIntent = PendingIntent.getActivity(
-                context,
-                (10_000 + task.id).toInt(),
-                Intent(context, MainActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
-                },
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            alarmManager.setAlarmClock(
-                AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent),
-                pendingIntent
-            )
+            if (task.isAlarm) {
+                val showIntent = PendingIntent.getActivity(
+                    context,
+                    (10_000 + task.id).toInt(),
+                    Intent(context, MainActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    },
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                alarmManager.setAlarmClock(
+                    AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent),
+                    pendingIntent
+                )
+            } else {
+                alarmManager.setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    triggerAtMillis,
+                    pendingIntent
+                )
+            }
         } else {
             alarmManager.setAndAllowWhileIdle(
                 AlarmManager.RTC_WAKEUP,

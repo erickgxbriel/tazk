@@ -4,7 +4,6 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import com.tazk.app.MainActivity
 import com.tazk.app.data.local.HabitEntity
 import java.time.ZonedDateTime
 
@@ -30,16 +29,9 @@ class HabitReminderScheduler(private val context: Context) {
         val triggerAtMillis = next.toInstant().toEpochMilli()
 
         if (alarmManager.canScheduleExactAlarms()) {
-            val showIntent = PendingIntent.getActivity(
-                context,
-                habit.id.toInt(),
-                Intent(context, MainActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
-                },
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            alarmManager.setAlarmClock(
-                AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent),
+            alarmManager.setExactAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                triggerAtMillis,
                 pendingIntent
             )
         } else {
