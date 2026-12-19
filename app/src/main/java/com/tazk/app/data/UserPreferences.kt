@@ -44,6 +44,12 @@ class UserPreferences(context: Context) {
     private val _lastBackupMillis = MutableStateFlow(prefs.getLong(KEY_LAST_BACKUP_MILLIS, 0L))
     val lastBackupMillis: StateFlow<Long> = _lastBackupMillis.asStateFlow()
 
+    private val _syncthingTreeUri = MutableStateFlow(prefs.getString(KEY_SYNCTHING_TREE_URI, null))
+    val syncthingTreeUri: StateFlow<String?> = _syncthingTreeUri.asStateFlow()
+
+    private val _lastSyncMillis = MutableStateFlow(prefs.getLong(KEY_LAST_SYNC_MILLIS, 0L))
+    val lastSyncMillis: StateFlow<Long> = _lastSyncMillis.asStateFlow()
+
     private val _notesGridEnabled = MutableStateFlow(prefs.getBoolean(KEY_NOTES_GRID_ENABLED, false))
     val notesGridEnabled: StateFlow<Boolean> = _notesGridEnabled.asStateFlow()
 
@@ -86,6 +92,16 @@ class UserPreferences(context: Context) {
         _lastBackupMillis.value = millis
     }
 
+    fun setSyncthingFolder(treeUri: String?) {
+        prefs.edit().putString(KEY_SYNCTHING_TREE_URI, treeUri).apply()
+        _syncthingTreeUri.value = treeUri
+    }
+
+    fun setLastSyncMillis(millis: Long) {
+        prefs.edit().putLong(KEY_LAST_SYNC_MILLIS, millis).apply()
+        _lastSyncMillis.value = millis
+    }
+
     fun setNotesGridEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_NOTES_GRID_ENABLED, enabled).apply()
         _notesGridEnabled.value = enabled
@@ -104,6 +120,8 @@ class UserPreferences(context: Context) {
         const val KEY_AUTO_BACKUP_TREE_URI = "auto_backup_tree_uri"
         const val KEY_AUTO_BACKUP_ENABLED = "auto_backup_enabled"
         const val KEY_LAST_BACKUP_MILLIS = "last_backup_millis"
+        const val KEY_SYNCTHING_TREE_URI = "syncthing_tree_uri"
+        const val KEY_LAST_SYNC_MILLIS = "last_sync_millis"
         const val KEY_NOTES_GRID_ENABLED = "notes_grid_enabled"
         const val KEY_HABITS_COMPACT_MODE = "habits_compact_mode"
     }

@@ -44,7 +44,10 @@ data class TaskEntity(
     val isCompleted: Boolean = false,
     val completedAtMillis: Long? = null,
     val createdAtMillis: Long = System.currentTimeMillis(),
-    val sortOrder: Int = 0
+    val sortOrder: Int = 0,
+    val syncId: String = "",
+    val updatedAtMillis: Long = createdAtMillis,
+    val deletedAtMillis: Long? = null
 ) {
     fun tagList(): List<String> =
         tags.split(',').map { it.trim() }.filter { it.isNotEmpty() }
@@ -104,7 +107,8 @@ data class NoteEntity(
     val isLocked: Boolean = false,
     val deletedAtMillis: Long? = null,
     val createdAtMillis: Long = System.currentTimeMillis(),
-    val updatedAtMillis: Long = System.currentTimeMillis()
+    val updatedAtMillis: Long = System.currentTimeMillis(),
+    val syncId: String = ""
 ) {
     fun tagList(): List<String> =
         tags.split(',').map { it.trim() }.filter { it.isNotEmpty() }
@@ -132,7 +136,10 @@ data class HabitEntity(
     val startEpochDay: Long? = null,
     val goalDays: Int? = null,
     val dailyTargetCount: Int = 1,
-    val unitLabel: String = ""
+    val unitLabel: String = "",
+    val syncId: String = "",
+    val updatedAtMillis: Long = createdAtMillis,
+    val deletedAtMillis: Long? = null
 )
 
 @Entity(
@@ -169,7 +176,9 @@ data class SmartFilterEntity(
     val priorityLevel: Int? = null,
     val tagFilter: String = "",
     val dueWindow: SmartFilterDueWindow = SmartFilterDueWindow.ANY,
-    val createdAtMillis: Long = System.currentTimeMillis()
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val syncId: String = "",
+    val deletedAtMillis: Long? = null
 )
 
 class TazkConverters {

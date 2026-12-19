@@ -11,53 +11,61 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface TaskDao {
     @Query(
-        "SELECT * FROM tasks WHERE isCompleted = 0 AND dueDateEpochDay IS NULL " +
+        "SELECT * FROM tasks WHERE deletedAtMillis IS NULL AND isCompleted = 0 AND dueDateEpochDay IS NULL " +
             "ORDER BY sortOrder ASC, priority DESC, createdAtMillis DESC"
     )
     fun observeInboxTasks(): Flow<List<TaskEntity>>
 
     @Query(
-        "SELECT * FROM tasks WHERE isCompleted = 0 AND dueDateEpochDay IS NOT NULL " +
-            "AND dueDateEpochDay <= :todayEpochDay " +
+        "SELECT * FROM tasks WHERE deletedAtMillis IS NULL AND isCompleted = 0 " +
+            "AND dueDateEpochDay IS NOT NULL AND dueDateEpochDay <= :todayEpochDay " +
             "ORDER BY sortOrder ASC, dueDateEpochDay ASC, priority DESC, dueTimeMinutes ASC, createdAtMillis DESC"
     )
     fun observeTodayAndOverdueTasks(todayEpochDay: Long): Flow<List<TaskEntity>>
 
-    @Query("SELECT * FROM tasks WHERE isCompleted = 1 ORDER BY completedAtMillis DESC LIMIT 100")
+    @Query(
+        "SELECT * FROM tasks WHERE deletedAtMillis IS NULL AND isCompleted = 1 " +
+            "ORDER BY completedAtMillis DESC LIMIT 100"
+    )
     fun observeCompletedTasks(): Flow<List<TaskEntity>>
 
     @Query(
-        "SELECT * FROM tasks WHERE dueDateEpochDay = :epochDay " +
+        "SELECT * FROM tasks WHERE deletedAtMillis IS NULL AND dueDateEpochDay = :epochDay " +
             "ORDER BY isCompleted ASC, dueTimeMinutes ASC, priority DESC, createdAtMillis DESC"
     )
     fun observeTasksForDate(epochDay: Long): Flow<List<TaskEntity>>
 
     @Query(
-        "SELECT * FROM tasks WHERE dueDateEpochDay BETWEEN :startEpoch AND :endEpoch"
+        "SELECT * FROM tasks WHERE deletedAtMillis IS NULL AND dueDateEpochDay BETWEEN :startEpoch AND :endEpoch"
     )
     fun observeTasksInRange(startEpoch: Long, endEpoch: Long): Flow<List<TaskEntity>>
 
-    @Query("SELECT * FROM tasks WHERE isCompleted = 0 ORDER BY priority DESC, createdAtMillis DESC")
+    @Query(
+        "SELECT * FROM tasks WHERE deletedAtMillis IS NULL AND isCompleted = 0 " +
+            "ORDER BY priority DESC, createdAtMillis DESC"
+    )
     fun observeAllActiveTasks(): Flow<List<TaskEntity>>
 
-    @Query("SELECT * FROM tasks")
+    // UI listing (search/stats): excludes tombstones. Use getAllTasksOnce() for full snapshots.
+    @Query("SELECT * FROM tasks WHERE deletedAtMillis IS NULL")
     fun observeAllTasks(): Flow<List<TaskEntity>>
 
-    @Query("SELECT * FROM tasks WHERE id = :taskId LIMIT 1")
+    @Query("SELECT * FROM tasks WHERE deletedAtMillis IS NULL AND id = :taskId LIMIT 1")
     suspend fun getTaskById(taskId: Long): TaskEntity?
 
     @Query(
-        "SELECT * FROM tasks WHERE isCompleted = 0 " +
+        "SELECT * FROM tasks WHERE deletedAtMillis IS NULL AND isCompleted = 0 " +
             "AND dueDateEpochDay IS NOT NULL AND dueTimeMinutes IS NOT NULL"
     )
     suspend fun getScheduledActiveTasks(): List<TaskEntity>
 
+    // Full snapshot (export/sync): includes tombstones.
     @Query("SELECT * FROM tasks ORDER BY id ASC")
     suspend fun getAllTasksOnce(): List<TaskEntity>
 
     @Query(
-        "SELECT * FROM tasks WHERE isCompleted = 0 AND dueDateEpochDay IS NOT NULL " +
-            "AND dueDateEpochDay <= :todayEpochDay " +
+        "SELECT * FROM tasks WHERE deletedAtMillis IS NULL AND isCompleted = 0 " +
+            "AND dueDateEpochDay IS NOT NULL AND dueDateEpochDay <= :todayEpochDay " +
             "ORDER BY dueDateEpochDay ASC, priority DESC, dueTimeMinutes ASC, createdAtMillis DESC"
     )
     suspend fun getTodayAndOverdueTasksOnce(todayEpochDay: Long): List<TaskEntity>
@@ -71,25 +79,29 @@ interface TaskDao {
     @Update
     suspend fun update(task: TaskEntity)
 
-    @Delete
-    suspend fun delete(task: TaskEntity)
+    @Query(
+        "UPDATE tasks SET deletedAtMillis = :deletedAtMillis, updatedAtMillis = :deletedAtMillis " +
+            "WHERE id = :taskId"
+    )
+    suspend fun softDelete(taskId: Long, deletedAtMillis: Long)
 
     @Query("DELETE FROM tasks")
     suspend fun deleteAll()
 
     @Query(
         "UPDATE tasks SET dueDateEpochDay = :todayEpochDay " +
-            "WHERE isCompleted = 0 AND dueDateEpochDay IS NOT NULL AND dueDateEpochDay < :todayEpochDay"
+            "WHERE deletedAtMillis IS NULL AND isCompleted = 0 " +
+            "AND dueDateEpochDay IS NOT NULL AND dueDateEpochDay < :todayEpochDay"
     )
     suspend fun postponeAllOverdueToToday(todayEpochDay: Long)
 
-    @Query("UPDATE tasks SET sortOrder = :sortOrder WHERE id = :taskId")
+    @Query("UPDATE tasks SET sortOrder = :sortOrder WHERE id = :taskId AND deletedAtMillis IS NULL")
     suspend fun updateSortOrder(taskId: Long, sortOrder: Int)
 
-    @Query("SELECT COALESCE(MIN(sortOrder), 0) - 1 FROM tasks WHERE isCompleted = 0")
+    @Query("SELECT COALESCE(MIN(sortOrder), 0) - 1 FROM tasks WHERE deletedAtMillis IS NULL AND isCompleted = 0")
     suspend fun getTopSortOrder(): Int
 
-    @Query("UPDATE tasks SET completedPomodoros = completedPomodoros + 1 WHERE id = :taskId")
+    @Query("UPDATE tasks SET completedPomodoros = completedPomodoros + 1 WHERE id = :taskId AND deletedAtMillis IS NULL")
     suspend fun incrementCompletedPomodoros(taskId: Long)
 }
 
@@ -197,15 +209,22 @@ interface FocusSessionDao {
 
 @Dao
 interface HabitDao {
-    @Query("SELECT * FROM habits ORDER BY createdAtMillis ASC")
+    @Query("SELECT * FROM habits WHERE deletedAtMillis IS NULL ORDER BY createdAtMillis ASC")
     fun observeHabits(): Flow<List<HabitEntity>>
 
-    @Query("SELECT * FROM habits WHERE id = :habitId LIMIT 1")
+    @Query("SELECT * FROM habits WHERE deletedAtMillis IS NULL AND id = :habitId LIMIT 1")
     suspend fun getHabitById(habitId: Long): HabitEntity?
 
-    @Query("SELECT * FROM habits WHERE reminderHour IS NOT NULL AND reminderMinute IS NOT NULL")
+    @Query(
+        "SELECT * FROM habits WHERE deletedAtMillis IS NULL " +
+            "AND reminderHour IS NOT NULL AND reminderMinute IS NOT NULL"
+    )
     suspend fun getHabitsWithReminders(): List<HabitEntity>
 
+    @Query("SELECT * FROM habits WHERE deletedAtMillis IS NULL ORDER BY id ASC")
+    suspend fun getActiveHabitsOnce(): List<HabitEntity>
+
+    // Full snapshot (export/sync): includes tombstones.
     @Query("SELECT * FROM habits ORDER BY id ASC")
     suspend fun getAllHabitsOnce(): List<HabitEntity>
 
@@ -224,8 +243,11 @@ interface HabitDao {
     @Update
     suspend fun updateHabit(habit: HabitEntity)
 
-    @Delete
-    suspend fun deleteHabit(habit: HabitEntity)
+    @Query(
+        "UPDATE habits SET deletedAtMillis = :deletedAtMillis, updatedAtMillis = :deletedAtMillis " +
+            "WHERE id = :habitId"
+    )
+    suspend fun softDeleteHabit(habitId: Long, deletedAtMillis: Long)
 
     @Query("DELETE FROM habits")
     suspend fun deleteAllHabits()
@@ -245,9 +267,10 @@ interface HabitDao {
 
 @Dao
 interface SmartFilterDao {
-    @Query("SELECT * FROM smart_filters ORDER BY createdAtMillis ASC")
+    @Query("SELECT * FROM smart_filters WHERE deletedAtMillis IS NULL ORDER BY createdAtMillis ASC")
     fun observeAll(): Flow<List<SmartFilterEntity>>
 
+    // Full snapshot (export/sync): includes tombstones.
     @Query("SELECT * FROM smart_filters ORDER BY id ASC")
     suspend fun getAllOnce(): List<SmartFilterEntity>
 
@@ -260,8 +283,8 @@ interface SmartFilterDao {
     @Update
     suspend fun update(filter: SmartFilterEntity)
 
-    @Delete
-    suspend fun delete(filter: SmartFilterEntity)
+    @Query("UPDATE smart_filters SET deletedAtMillis = :deletedAtMillis WHERE id = :filterId")
+    suspend fun softDelete(filterId: Long, deletedAtMillis: Long)
 
     @Query("DELETE FROM smart_filters")
     suspend fun deleteAll()

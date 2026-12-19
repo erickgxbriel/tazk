@@ -42,7 +42,7 @@ private class TazkHabitsViewsFactory(
             val todayDow = todayDate.dayOfWeek.value
 
             val (habits, logs) = runBlocking {
-                repo.getAllHabitsOnce() to repo.getAllHabitLogsOnce()
+                repo.getActiveHabitsOnce() to repo.getAllHabitLogsOnce()
             }
             val logsByHabit = logs.groupBy({ it.habitId }, { it.epochDay })
 

@@ -416,6 +416,7 @@ private fun TazkRootScreen(
             repository = container.repository,
             userPreferences = container.userPreferences,
             autoBackupManager = container.autoBackupManager,
+            syncthingFolderSyncManager = container.syncthingFolderSyncManager,
             taskReminderScheduler = container.taskReminderScheduler,
             habitReminderScheduler = container.habitReminderScheduler,
             onShowMessage = { showMessage(it) },

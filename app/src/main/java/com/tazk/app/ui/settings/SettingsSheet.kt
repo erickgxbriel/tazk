@@ -41,6 +41,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -74,6 +75,8 @@ import com.tazk.app.data.AutoBackupManager
 import com.tazk.app.data.AutoBackupPolicy
 import com.tazk.app.data.BackupManager
 import com.tazk.app.data.FocusAlertMode
+import com.tazk.app.data.SyncthingFolderSyncManager
+import com.tazk.app.data.SyncthingSyncResult
 import com.tazk.app.data.UserPreferences
 import com.tazk.app.ui.components.FastBottomSheet
 import com.tazk.app.ui.components.LiquidGlassSegmentedControl
@@ -99,6 +102,7 @@ fun SettingsSheet(
     repository: TazkRepository,
     userPreferences: UserPreferences,
     autoBackupManager: AutoBackupManager,
+    syncthingFolderSyncManager: SyncthingFolderSyncManager,
     taskReminderScheduler: TaskReminderScheduler,
     habitReminderScheduler: HabitReminderScheduler,
     onShowMessage: (String) -> Unit,
@@ -113,6 +117,9 @@ fun SettingsSheet(
     val autoBackupTreeUri by userPreferences.autoBackupTreeUri.collectAsState()
     val autoBackupEnabled by userPreferences.autoBackupEnabled.collectAsState()
     val lastBackupMillis by userPreferences.lastBackupMillis.collectAsState()
+    val syncthingTreeUri by userPreferences.syncthingTreeUri.collectAsState()
+    val lastSyncMillis by userPreferences.lastSyncMillis.collectAsState()
+    var syncingNow by remember { mutableStateOf(false) }
     var nameInput by remember(savedName) { mutableStateOf(savedName) }
     val localeManager = remember { context.getSystemService(LocaleManager::class.java) }
     val alarmManager = remember { context.getSystemService(AlarmManager::class.java) }
@@ -192,6 +199,25 @@ fun SettingsSheet(
             scope.launch {
                 val ok = withContext(Dispatchers.IO) { autoBackupManager.runBackupNow() }
                 onShowMessage(if (ok) msgAutoBackupReady else msgBackupError)
+            }
+        }
+    }
+
+    val syncFolderLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            val persisted = runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+            }.isSuccess
+            if (persisted) {
+                userPreferences.setSyncthingFolder(uri.toString())
+                onShowMessage(context.getString(R.string.msg_sync_folder_ready))
+            } else {
+                onShowMessage(context.getString(R.string.msg_sync_permission))
             }
         }
     }
@@ -657,6 +683,128 @@ fun SettingsSheet(
                                     fontSize = 11.5.sp
                                 )
                             }
+                        }
+
+                        // Syncthing folder sync card
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .obsidianCard(shape = RoundedCornerShape(18.dp))
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.settings_sync_section),
+                                color = TazkColors.SilverSecondary,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_sync_hint),
+                                color = TazkColors.SilverSecondary,
+                                fontSize = 12.sp
+                            )
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(36.dp)
+                                    .obsidianCard(shape = RoundedCornerShape(12.dp), elevated = true)
+                                    .clickable { syncFolderLauncher.launch(null) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        if (syncthingTreeUri.isNullOrBlank()) R.string.settings_sync_folder
+                                        else R.string.settings_sync_folder_set
+                                    ),
+                                    color = TazkColors.SilverPrimary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(38.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(TazkColors.SilverPrimary)
+                                    .clickable(enabled = !syncingNow) {
+                                        if (syncthingTreeUri.isNullOrBlank()) {
+                                            onShowMessage(context.getString(R.string.msg_sync_no_folder))
+                                        } else {
+                                            syncingNow = true
+                                            scope.launch {
+                                                val result = withContext(Dispatchers.IO) {
+                                                    syncthingFolderSyncManager.syncNow(
+                                                        userPreferences.syncthingTreeUri.value
+                                                    )
+                                                }
+                                                if (result is SyncthingSyncResult.Success) {
+                                                    userPreferences.setLastSyncMillis(
+                                                        System.currentTimeMillis()
+                                                    )
+                                                }
+                                                val message = when (result) {
+                                                    is SyncthingSyncResult.Success ->
+                                                        context.getString(
+                                                            R.string.msg_sync_success_fmt,
+                                                            result.peerCount
+                                                        )
+                                                    SyncthingSyncResult.NoFolderSelected ->
+                                                        context.getString(R.string.msg_sync_no_folder)
+                                                    SyncthingSyncResult.PermissionRevoked ->
+                                                        context.getString(R.string.msg_sync_permission)
+                                                    is SyncthingSyncResult.Failure ->
+                                                        context.getString(R.string.msg_sync_error)
+                                                }
+                                                syncingNow = false
+                                                onShowMessage(message)
+                                            }
+                                        }
+                                    },
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Sync,
+                                    contentDescription = null,
+                                    tint = TazkColors.AmoledBlack,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Spacer(modifier = Modifier.size(6.dp))
+                                Text(
+                                    text = stringResource(
+                                        if (syncingNow) R.string.settings_syncing
+                                        else R.string.settings_sync_now
+                                    ),
+                                    color = TazkColors.AmoledBlack,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+
+                            val lastSyncLabel = remember(lastSyncMillis) {
+                                if (lastSyncMillis <= 0L) {
+                                    null
+                                } else {
+                                    Instant.ofEpochMilli(lastSyncMillis)
+                                        .atZone(ZoneId.systemDefault())
+                                        .format(DateTimeFormatter.ofPattern("d MMM • HH:mm", Locale.getDefault()))
+                                }
+                            }
+                            Text(
+                                text = if (lastSyncLabel != null) {
+                                    stringResource(R.string.settings_last_sync_fmt, lastSyncLabel)
+                                } else {
+                                    stringResource(R.string.settings_last_sync_never)
+                                },
+                                color = TazkColors.SilverSecondary,
+                                fontSize = 11.5.sp
+                            )
                         }
 
                         // Compact Notifications card

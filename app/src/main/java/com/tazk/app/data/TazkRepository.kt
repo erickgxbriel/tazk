@@ -52,11 +52,12 @@ class TazkRepository(
         taskDao.getTodayAndOverdueTasksOnce(todayEpochDay)
 
     suspend fun saveTask(task: TaskEntity): Long {
+        val now = System.currentTimeMillis()
         val savedId = if (task.id == 0L) {
             val topOrder = taskDao.getTopSortOrder()
-            taskDao.insert(task.copy(sortOrder = topOrder))
+            taskDao.insert(task.copy(sortOrder = topOrder, updatedAtMillis = now))
         } else {
-            taskDao.update(task)
+            taskDao.update(task.copy(updatedAtMillis = now))
             task.id
         }
         onTasksChanged()
@@ -73,7 +74,7 @@ class TazkRepository(
     }
 
     suspend fun deleteTask(task: TaskEntity) {
-        taskDao.delete(task)
+        taskDao.softDelete(task.id, System.currentTimeMillis())
         onTasksChanged()
     }
 
@@ -159,14 +160,19 @@ class TazkRepository(
 
     suspend fun getAllHabitsOnce(): List<HabitEntity> = habitDao.getAllHabitsOnce()
 
+    suspend fun getActiveHabitsOnce(): List<HabitEntity> = habitDao.getActiveHabitsOnce()
+
     suspend fun getAllHabitLogsOnce(): List<HabitLogEntity> = habitDao.getAllLogsOnce()
 
     fun observeHabitLogsInRange(startEpochDay: Long, endEpochDay: Long): Flow<List<HabitLogEntity>> =
         habitDao.observeLogsInRange(startEpochDay, endEpochDay)
 
     suspend fun saveHabit(habit: HabitEntity): Long {
-        val savedId = if (habit.id == 0L) habitDao.insertHabit(habit) else {
-            habitDao.updateHabit(habit)
+        val now = System.currentTimeMillis()
+        val savedId = if (habit.id == 0L) {
+            habitDao.insertHabit(habit.copy(updatedAtMillis = now))
+        } else {
+            habitDao.updateHabit(habit.copy(updatedAtMillis = now))
             habit.id
         }
         onHabitsChanged()
@@ -174,7 +180,7 @@ class TazkRepository(
     }
 
     suspend fun deleteHabit(habit: HabitEntity) {
-        habitDao.deleteHabit(habit)
+        habitDao.softDeleteHabit(habit.id, System.currentTimeMillis())
         onHabitsChanged()
     }
 
@@ -231,7 +237,7 @@ class TazkRepository(
     }
 
     suspend fun deleteSmartFilter(filter: SmartFilterEntity) {
-        smartFilterDao?.delete(filter)
+        smartFilterDao?.softDelete(filter.id, System.currentTimeMillis())
     }
 
     // Backup & Restore

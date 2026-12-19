@@ -18,7 +18,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         HabitLogEntity::class,
         SmartFilterEntity::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = true
 )
 @TypeConverters(TazkConverters::class)
@@ -130,6 +130,20 @@ abstract class TazkDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tasks ADD COLUMN syncId TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE tasks ADD COLUMN updatedAtMillis INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE tasks ADD COLUMN deletedAtMillis INTEGER DEFAULT NULL")
+                db.execSQL("ALTER TABLE notes ADD COLUMN syncId TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE habits ADD COLUMN syncId TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE habits ADD COLUMN updatedAtMillis INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE habits ADD COLUMN deletedAtMillis INTEGER DEFAULT NULL")
+                db.execSQL("ALTER TABLE smart_filters ADD COLUMN syncId TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE smart_filters ADD COLUMN deletedAtMillis INTEGER DEFAULT NULL")
+            }
+        }
+
         fun build(context: Context): TazkDatabase {
             val appContext = context.applicationContext
             migrateLegacyDatabaseFile(appContext)
@@ -146,7 +160,8 @@ abstract class TazkDatabase : RoomDatabase() {
                     MIGRATION_5_6,
                     MIGRATION_6_7,
                     MIGRATION_7_8,
-                    MIGRATION_8_9
+                    MIGRATION_8_9,
+                    MIGRATION_9_10
                 )
                 .build()
         }

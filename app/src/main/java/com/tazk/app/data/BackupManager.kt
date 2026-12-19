@@ -54,6 +54,9 @@ object BackupManager {
                         put("completedAtMillis", t.completedAtMillis ?: JSONObject.NULL)
                         put("createdAtMillis", t.createdAtMillis)
                         put("sortOrder", t.sortOrder)
+                        put("syncId", t.syncId)
+                        put("updatedAtMillis", t.updatedAtMillis)
+                        put("deletedAtMillis", t.deletedAtMillis ?: JSONObject.NULL)
                     })
                 }
             })
@@ -80,6 +83,7 @@ object BackupManager {
                         put("deletedAtMillis", n.deletedAtMillis ?: JSONObject.NULL)
                         put("createdAtMillis", n.createdAtMillis)
                         put("updatedAtMillis", n.updatedAtMillis)
+                        put("syncId", n.syncId)
                     })
                 }
             })
@@ -114,6 +118,9 @@ object BackupManager {
                         put("goalDays", h.goalDays ?: JSONObject.NULL)
                         put("dailyTargetCount", h.dailyTargetCount)
                         put("unitLabel", h.unitLabel)
+                        put("syncId", h.syncId)
+                        put("updatedAtMillis", h.updatedAtMillis)
+                        put("deletedAtMillis", h.deletedAtMillis ?: JSONObject.NULL)
                     })
                 }
             })
@@ -137,6 +144,8 @@ object BackupManager {
                         put("tagFilter", sf.tagFilter)
                         put("dueWindow", sf.dueWindow.name)
                         put("createdAtMillis", sf.createdAtMillis)
+                        put("syncId", sf.syncId)
+                        put("deletedAtMillis", sf.deletedAtMillis ?: JSONObject.NULL)
                     })
                 }
             })
@@ -173,7 +182,10 @@ object BackupManager {
                         isCompleted = o.optBoolean("isCompleted", false),
                         completedAtMillis = o.optNullableLong("completedAtMillis"),
                         createdAtMillis = o.optLong("createdAtMillis", System.currentTimeMillis()),
-                        sortOrder = o.optInt("sortOrder", 0)
+                        sortOrder = o.optInt("sortOrder", 0),
+                        syncId = o.optString("syncId", ""),
+                        updatedAtMillis = o.optLong("updatedAtMillis", o.optLong("createdAtMillis", 0L)),
+                        deletedAtMillis = o.optNullableLong("deletedAtMillis")
                     )
                 )
             }
@@ -209,7 +221,8 @@ object BackupManager {
                         isLocked = o.optBoolean("isLocked", false),
                         deletedAtMillis = o.optNullableLong("deletedAtMillis"),
                         createdAtMillis = o.optLong("createdAtMillis", System.currentTimeMillis()),
-                        updatedAtMillis = o.optLong("updatedAtMillis", System.currentTimeMillis())
+                        updatedAtMillis = o.optLong("updatedAtMillis", System.currentTimeMillis()),
+                        syncId = o.optString("syncId", "")
                     )
                 )
             }
@@ -255,7 +268,10 @@ object BackupManager {
                         startEpochDay = o.optNullableLong("startEpochDay"),
                         goalDays = o.optNullableInt("goalDays"),
                         dailyTargetCount = o.optInt("dailyTargetCount", 1).coerceAtLeast(1),
-                        unitLabel = o.optString("unitLabel", "")
+                        unitLabel = o.optString("unitLabel", ""),
+                        syncId = o.optString("syncId", ""),
+                        updatedAtMillis = o.optLong("updatedAtMillis", o.optLong("createdAtMillis", 0L)),
+                        deletedAtMillis = o.optNullableLong("deletedAtMillis")
                     )
                 )
             }
@@ -290,7 +306,9 @@ object BackupManager {
                         dueWindow = runCatching {
                             SmartFilterDueWindow.valueOf(o.optString("dueWindow", "ANY"))
                         }.getOrDefault(SmartFilterDueWindow.ANY),
-                        createdAtMillis = o.optLong("createdAtMillis", System.currentTimeMillis())
+                        createdAtMillis = o.optLong("createdAtMillis", System.currentTimeMillis()),
+                        syncId = o.optString("syncId", ""),
+                        deletedAtMillis = o.optNullableLong("deletedAtMillis")
                     )
                 )
             }

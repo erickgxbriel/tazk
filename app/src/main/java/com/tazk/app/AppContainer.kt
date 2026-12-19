@@ -2,8 +2,9 @@ package com.tazk.app
 
 import android.content.Context
 import androidx.room.withTransaction
-import com.tazk.app.data.TazkRepository
 import com.tazk.app.data.AutoBackupManager
+import com.tazk.app.data.SyncthingFolderSyncManager
+import com.tazk.app.data.TazkRepository
 import com.tazk.app.data.UserPreferences
 import com.tazk.app.data.local.FocusMode
 import com.tazk.app.data.local.TazkDatabase
@@ -40,6 +41,10 @@ class AppContainer(context: Context) {
 
     val autoBackupManager: AutoBackupManager by lazy {
         AutoBackupManager(appContext, repository, userPreferences)
+    }
+
+    val syncthingFolderSyncManager: SyncthingFolderSyncManager by lazy {
+        SyncthingFolderSyncManager(appContext, repository)
     }
 
     val focusTimerEngine: FocusTimerEngine by lazy {

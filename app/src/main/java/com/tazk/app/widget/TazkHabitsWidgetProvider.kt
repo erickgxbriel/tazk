@@ -66,7 +66,7 @@ class TazkHabitsWidgetProvider : AppWidgetProvider() {
                 val todayDate = LocalDate.now()
                 val today = todayDate.toEpochDay()
                 val todayDow = todayDate.dayOfWeek.value
-                val habits = repo.getAllHabitsOnce().filter { h ->
+                val habits = repo.getActiveHabitsOnce().filter { h ->
                     when (h.frequencyType) {
                         HabitFrequencyType.DAILY, HabitFrequencyType.X_PER_WEEK -> true
                         HabitFrequencyType.SPECIFIC_DAYS ->
