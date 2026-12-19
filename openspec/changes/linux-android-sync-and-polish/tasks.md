@@ -21,11 +21,11 @@
 
 ## 4. System Tray & Lembretes em Background (`linux-system-tray`)
 
-- [ ] 4.1 Adicionar preferência `close_to_tray: bool` (`#[serde(default)]`) em `../tazk-linux/src/data/prefs.rs` e toggle correspondente em `../tazk-linux/src/ui/settings.rs` (PT-BR/EN/ES).
-- [ ] 4.2 Integrar `StatusNotifierItem` (`ksni`) compatível com KDE Plasma Wayland com menu (*Abrir*, *Pomodoro 25m*, *Sair*) e ícone oficial `tazk`.
-- [ ] 4.3 Manter o loop de verificação de lembretes (`collect_due_reminders` e `collect_due_habit_reminders`) ativo enquanto o app estiver oculto na bandeja.
+- [x] 4.1 Adicionar preferência `close_to_tray: bool` (`#[serde(default)]`) em `../tazk-linux/src/data/prefs.rs` e toggle correspondente em `../tazk-linux/src/ui/settings.rs` (PT-BR/EN/ES).
+- [x] 4.2 Integrar `StatusNotifierItem` (`ksni`) compatível com KDE Plasma Wayland com menu (*Abrir*, *Pomodoro 25m*, *Sair*) e ícone oficial `tazk`.
+- [x] 4.3 Manter o loop de verificação de lembretes (`collect_due_reminders` e `collect_due_habit_reminders`) ativo enquanto o app estiver oculto na bandeja.
 
 ## 5. Verificação Final
 
-- [ ] 5.1 Executar `cargo test -j 2`, `cargo clippy --all-targets` e um único `cargo build --release -j 2` em `../tazk-linux` (zero erros e zero warnings).
-- [ ] 5.2 Validar sincronização real bidirecional Android ↔ Linux (criar, editar, concluir e excluir itens nos dois lados) e verificar comportamento da bandeja no KDE Plasma Wayland.
+- [x] 5.1 Executar `cargo test -j 2`, `cargo clippy --all-targets` e um único `cargo build --release -j 2` em `../tazk-linux` (zero erros e zero warnings).
+- [x] 5.2 Validar sincronização real bidirecional Android ↔ Linux (criar, editar, concluir e excluir itens nos dois lados) e verificar comportamento da bandeja no KDE Plasma Wayland.
