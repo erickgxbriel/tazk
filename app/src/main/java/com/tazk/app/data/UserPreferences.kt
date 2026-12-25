@@ -50,6 +50,12 @@ class UserPreferences(context: Context) {
     private val _lastSyncMillis = MutableStateFlow(prefs.getLong(KEY_LAST_SYNC_MILLIS, 0L))
     val lastSyncMillis: StateFlow<Long> = _lastSyncMillis.asStateFlow()
 
+    private val _autoSyncEnabled = MutableStateFlow(prefs.getBoolean(KEY_AUTO_SYNC_ENABLED, true))
+    val autoSyncEnabled: StateFlow<Boolean> = _autoSyncEnabled.asStateFlow()
+
+    private val _lastSyncPeerCount = MutableStateFlow(prefs.getInt(KEY_LAST_SYNC_PEER_COUNT, 0))
+    val lastSyncPeerCount: StateFlow<Int> = _lastSyncPeerCount.asStateFlow()
+
     private val _notesGridEnabled = MutableStateFlow(prefs.getBoolean(KEY_NOTES_GRID_ENABLED, false))
     val notesGridEnabled: StateFlow<Boolean> = _notesGridEnabled.asStateFlow()
 
@@ -102,6 +108,20 @@ class UserPreferences(context: Context) {
         _lastSyncMillis.value = millis
     }
 
+    fun setAutoSyncEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_SYNC_ENABLED, enabled).apply()
+        _autoSyncEnabled.value = enabled
+    }
+
+    fun setLastSyncInfo(millis: Long, peerCount: Int) {
+        prefs.edit()
+            .putLong(KEY_LAST_SYNC_MILLIS, millis)
+            .putInt(KEY_LAST_SYNC_PEER_COUNT, peerCount)
+            .apply()
+        _lastSyncMillis.value = millis
+        _lastSyncPeerCount.value = peerCount
+    }
+
     fun setNotesGridEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_NOTES_GRID_ENABLED, enabled).apply()
         _notesGridEnabled.value = enabled
@@ -122,6 +142,8 @@ class UserPreferences(context: Context) {
         const val KEY_LAST_BACKUP_MILLIS = "last_backup_millis"
         const val KEY_SYNCTHING_TREE_URI = "syncthing_tree_uri"
         const val KEY_LAST_SYNC_MILLIS = "last_sync_millis"
+        const val KEY_AUTO_SYNC_ENABLED = "auto_sync_enabled"
+        const val KEY_LAST_SYNC_PEER_COUNT = "last_sync_peer_count"
         const val KEY_NOTES_GRID_ENABLED = "notes_grid_enabled"
         const val KEY_HABITS_COMPACT_MODE = "habits_compact_mode"
     }

@@ -207,7 +207,9 @@
     <string name="settings_sync_folder_set">Cambiar carpeta de Syncthing</string>
     <string name="settings_sync_now">Sincronizar ahora</string>
     <string name="settings_syncing">Sincronizando...</string>
+    <string name="settings_sync_auto_toggle">Sincronizar automáticamente al abrir</string>
     <string name="settings_last_sync_fmt">Última sincronización: %1$s</string>
+    <string name="settings_last_sync_peers_fmt">Última sincronización: %1$s • %2$d archivo(s)</string>
     <string name="settings_last_sync_never">Aún no hay sincronizaciones</string>
     <string name="msg_sync_folder_ready">Carpeta de Syncthing configurada</string>
     <string name="msg_sync_success_fmt">Sincronizado — %1$d archivo(s) combinado(s)</string>

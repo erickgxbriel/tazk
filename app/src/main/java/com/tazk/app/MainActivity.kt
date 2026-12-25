@@ -52,6 +52,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tazk.app.ui.agenda.AgendaScreen
 import com.tazk.app.ui.agenda.AgendaViewModel
@@ -106,6 +107,14 @@ class MainActivity : ComponentActivity() {
                     )
                 }
             }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val container = (application as TazkApplication).container
+        lifecycleScope.launch(Dispatchers.IO) {
+            container.syncthingFolderSyncManager.syncIfDue(container.userPreferences)
         }
     }
 

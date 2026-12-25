@@ -7,7 +7,9 @@ import com.tazk.app.data.local.HabitLogEntity
 import com.tazk.app.data.local.SubtaskEntity
 import com.tazk.app.data.local.TaskEntity
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SyncthingSyncManagerTest {
@@ -109,5 +111,30 @@ class SyncthingSyncManagerTest {
         assertEquals("Beta", SyncthingSyncManager.mergeSnapshots(beta, alpha).tasks.single().title)
         assertEquals("Alpha", SyncthingSyncManager.mergeSnapshots(newerAlpha, beta).tasks.single().title)
         assertEquals("Alpha", SyncthingSyncManager.mergeSnapshots(beta, newerAlpha).tasks.single().title)
+    }
+
+    @Test
+    fun autoSyncPolicyRespectsToggleFolderAndThrottle() {
+        val uri = "content://com.android.externalstorage.documents/tree/primary%3ATazk"
+        assertFalse(SyncthingSyncPolicy.shouldRunAutoSync(enabled = false, folderUri = uri, lastSyncMillis = 0L, nowMillis = 100_000L))
+        assertFalse(SyncthingSyncPolicy.shouldRunAutoSync(enabled = true, folderUri = null, lastSyncMillis = 0L, nowMillis = 100_000L))
+        assertFalse(SyncthingSyncPolicy.shouldRunAutoSync(enabled = true, folderUri = "  ", lastSyncMillis = 0L, nowMillis = 100_000L))
+        assertTrue(SyncthingSyncPolicy.shouldRunAutoSync(enabled = true, folderUri = uri, lastSyncMillis = 0L, nowMillis = 100_000L))
+        assertFalse(
+            SyncthingSyncPolicy.shouldRunAutoSync(
+                enabled = true,
+                folderUri = uri,
+                lastSyncMillis = 100_000L,
+                nowMillis = 100_000L + SyncthingSyncPolicy.AUTO_SYNC_INTERVAL_MILLIS - 1L
+            )
+        )
+        assertTrue(
+            SyncthingSyncPolicy.shouldRunAutoSync(
+                enabled = true,
+                folderUri = uri,
+                lastSyncMillis = 100_000L,
+                nowMillis = 100_000L + SyncthingSyncPolicy.AUTO_SYNC_INTERVAL_MILLIS
+            )
+        )
     }
 }

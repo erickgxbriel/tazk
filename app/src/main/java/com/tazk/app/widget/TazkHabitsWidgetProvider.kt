@@ -6,11 +6,11 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import android.graphics.Color
 import android.widget.RemoteViews
-import com.tazk.app.TazkApplication
 import com.tazk.app.MainActivity
 import com.tazk.app.R
+import com.tazk.app.TazkApplication
 import com.tazk.app.data.local.HabitFrequencyType
 import com.tazk.app.domain.HabitStreakCalculator
 import java.time.LocalDate
@@ -44,21 +44,6 @@ class TazkHabitsWidgetProvider : AppWidgetProvider() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
         )
 
-        appWidgetIds.forEach { appWidgetId ->
-            val serviceIntent = Intent(context, TazkHabitsWidgetService::class.java).apply {
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-                data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME))
-            }
-
-            val views = RemoteViews(context.packageName, R.layout.widget_tazk_habits).apply {
-                setRemoteAdapter(R.id.widget_habits_list, serviceIntent)
-                setEmptyView(R.id.widget_habits_list, R.id.widget_habits_empty)
-                setOnClickPendingIntent(R.id.widget_habits_header, openHabitsPi)
-                setPendingIntentTemplate(R.id.widget_habits_list, toggleTemplatePi)
-            }
-            appWidgetManager.updateAppWidget(appWidgetId, views)
-        }
-
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
@@ -73,18 +58,54 @@ class TazkHabitsWidgetProvider : AppWidgetProvider() {
                             HabitStreakCalculator.isDayScheduled(h.daysMask, todayDow)
                     }
                 }
-                val completedHabitIds = repo.getAllHabitLogsOnce()
-                    .asSequence()
-                    .filter { it.epochDay == today }
-                    .map { it.habitId }
-                    .toSet()
-                val doneCount = habits.count { it.id in completedHabitIds }
+                val logsByHabit = repo.getAllHabitLogsOnce().groupBy({ it.habitId }, { it.epochDay })
+                val itemsBuilder = RemoteViews.RemoteCollectionItems.Builder()
+                    .setHasStableIds(true)
+                    .setViewTypeCount(1)
+                var doneCount = 0
+
+                habits.forEach { habit ->
+                    val completedDays = logsByHabit[habit.id].orEmpty().toSet()
+                    val completedToday = today in completedDays
+                    if (completedToday) doneCount++
+                    val streak = HabitStreakCalculator.calculateCurrentStreak(habit, completedDays, today)
+
+                    val rv = RemoteViews(context.packageName, R.layout.widget_tazk_habits_item).apply {
+                        setImageViewResource(
+                            R.id.widget_habit_check,
+                            if (completedToday) R.drawable.bg_widget_check_done else R.drawable.bg_widget_check_circle
+                        )
+                        setTextViewText(R.id.widget_habit_name, habit.name)
+                        setTextColor(
+                            R.id.widget_habit_name,
+                            if (completedToday) Color.parseColor("#8E8E93") else Color.parseColor("#F5F5F7")
+                        )
+                        setTextViewText(
+                            R.id.widget_habit_streak,
+                            if (streak > 0) "${streak}d" else ""
+                        )
+                        setOnClickFillInIntent(
+                            R.id.widget_habit_item_root,
+                            Intent().apply {
+                                putExtra(EXTRA_HABIT_ID, habit.id)
+                                putExtra(EXTRA_COMPLETED_TODAY, completedToday)
+                            }
+                        )
+                    }
+                    itemsBuilder.addItem(habit.id, rv)
+                }
+
                 val progressText = if (habits.isNotEmpty()) "$doneCount/${habits.size}" else ""
+                val items = itemsBuilder.build()
                 appWidgetIds.forEach { id ->
-                    val progressUpdate = RemoteViews(context.packageName, R.layout.widget_tazk_habits).apply {
+                    val views = RemoteViews(context.packageName, R.layout.widget_tazk_habits).apply {
+                        setRemoteAdapter(R.id.widget_habits_list, items)
+                        setEmptyView(R.id.widget_habits_list, R.id.widget_habits_empty)
+                        setOnClickPendingIntent(R.id.widget_habits_header, openHabitsPi)
+                        setPendingIntentTemplate(R.id.widget_habits_list, toggleTemplatePi)
                         setTextViewText(R.id.widget_habits_progress, progressText)
                     }
-                    appWidgetManager.partiallyUpdateAppWidget(id, progressUpdate)
+                    appWidgetManager.updateAppWidget(id, views)
                 }
             } finally {
                 runCatching { pendingResult.finish() }
@@ -124,7 +145,6 @@ class TazkHabitsWidgetProvider : AppWidgetProvider() {
             val ids = appWidgetManager.getAppWidgetIds(component)
             if (ids.isEmpty()) return
 
-            appWidgetManager.notifyAppWidgetViewDataChanged(ids, R.id.widget_habits_list)
             val updateIntent = Intent(context, TazkHabitsWidgetProvider::class.java).apply {
                 action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)

@@ -6,15 +6,17 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import android.graphics.Color
+import android.view.View
 import android.widget.RemoteViews
-import com.tazk.app.TazkApplication
 import com.tazk.app.MainActivity
 import com.tazk.app.R
+import com.tazk.app.TazkApplication
 import com.tazk.app.data.local.TaskEntity
 import com.tazk.app.data.local.TaskRecurrenceRule
 import com.tazk.app.domain.TaskRecurrenceCalculator
 import java.time.LocalDate
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -55,32 +57,61 @@ class TazkTodayWidgetProvider : AppWidgetProvider() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
         )
 
-        appWidgetIds.forEach { appWidgetId ->
-            val serviceIntent = Intent(context, TazkTodayWidgetService::class.java).apply {
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-                data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME))
-            }
-
-            val views = RemoteViews(context.packageName, R.layout.widget_tazk_today).apply {
-                setRemoteAdapter(R.id.widget_list, serviceIntent)
-                setEmptyView(R.id.widget_list, R.id.widget_empty)
-                setOnClickPendingIntent(R.id.widget_title, openAppPi)
-                setOnClickPendingIntent(R.id.widget_add_btn, quickAddPi)
-                setPendingIntentTemplate(R.id.widget_list, toggleTemplatePi)
-            }
-            appWidgetManager.updateAppWidget(appWidgetId, views)
-        }
-
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val repo = (context.applicationContext as TazkApplication).container.repository
-                val count = repo.getTodayAndOverdueTasksOnce(LocalDate.now().toEpochDay()).size
-                appWidgetIds.forEach { id ->
-                    val countUpdate = RemoteViews(context.packageName, R.layout.widget_tazk_today).apply {
-                        setTextViewText(R.id.widget_count, if (count > 0) "$count" else "")
+                val today = LocalDate.now().toEpochDay()
+                val tasks = repo.getTodayAndOverdueTasksOnce(today)
+                val itemsBuilder = RemoteViews.RemoteCollectionItems.Builder()
+                    .setHasStableIds(true)
+                    .setViewTypeCount(1)
+
+                tasks.forEach { task ->
+                    val isOverdue = task.dueDateEpochDay != null && task.dueDateEpochDay < today
+                    val metaText = when {
+                        isOverdue -> context.getString(R.string.widget_overdue_tag)
+                        task.dueTimeMinutes != null -> {
+                            val h = task.dueTimeMinutes / 60
+                            val m = task.dueTimeMinutes % 60
+                            String.format(Locale.getDefault(), "%02d:%02d", h, m)
+                        }
+                        else -> ""
                     }
-                    appWidgetManager.partiallyUpdateAppWidget(id, countUpdate)
+                    val rv = RemoteViews(context.packageName, R.layout.widget_tazk_today_item).apply {
+                        setTextViewText(R.id.widget_item_title, task.title)
+                        if (metaText.isNotEmpty()) {
+                            setViewVisibility(R.id.widget_item_meta, View.VISIBLE)
+                            setTextViewText(R.id.widget_item_meta, metaText)
+                            setTextColor(
+                                R.id.widget_item_meta,
+                                if (isOverdue) Color.parseColor("#FF453A") else Color.parseColor("#8E8E93")
+                            )
+                        } else {
+                            setViewVisibility(R.id.widget_item_meta, View.GONE)
+                        }
+                        setOnClickFillInIntent(
+                            R.id.widget_item_root,
+                            Intent().apply {
+                                putExtra(EXTRA_TASK_ID, task.id)
+                            }
+                        )
+                    }
+                    itemsBuilder.addItem(task.id, rv)
+                }
+
+                val countText = if (tasks.isNotEmpty()) "${tasks.size}" else ""
+                val items = itemsBuilder.build()
+                appWidgetIds.forEach { id ->
+                    val views = RemoteViews(context.packageName, R.layout.widget_tazk_today).apply {
+                        setRemoteAdapter(R.id.widget_list, items)
+                        setEmptyView(R.id.widget_list, R.id.widget_empty)
+                        setOnClickPendingIntent(R.id.widget_title, openAppPi)
+                        setOnClickPendingIntent(R.id.widget_add_btn, quickAddPi)
+                        setPendingIntentTemplate(R.id.widget_list, toggleTemplatePi)
+                        setTextViewText(R.id.widget_count, countText)
+                    }
+                    appWidgetManager.updateAppWidget(id, views)
                 }
             } finally {
                 runCatching { pendingResult.finish() }
@@ -151,7 +182,6 @@ class TazkTodayWidgetProvider : AppWidgetProvider() {
             val ids = appWidgetManager.getAppWidgetIds(component)
             if (ids.isEmpty()) return
 
-            appWidgetManager.notifyAppWidgetViewDataChanged(ids, R.id.widget_list)
             val updateIntent = Intent(context, TazkTodayWidgetProvider::class.java).apply {
                 action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)

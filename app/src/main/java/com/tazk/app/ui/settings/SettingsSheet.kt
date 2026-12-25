@@ -119,6 +119,8 @@ fun SettingsSheet(
     val lastBackupMillis by userPreferences.lastBackupMillis.collectAsState()
     val syncthingTreeUri by userPreferences.syncthingTreeUri.collectAsState()
     val lastSyncMillis by userPreferences.lastSyncMillis.collectAsState()
+    val autoSyncEnabled by userPreferences.autoSyncEnabled.collectAsState()
+    val lastSyncPeerCount by userPreferences.lastSyncPeerCount.collectAsState()
     var syncingNow by remember { mutableStateOf(false) }
     var nameInput by remember(savedName) { mutableStateOf(savedName) }
     val localeManager = remember { context.getSystemService(LocaleManager::class.java) }
@@ -724,6 +726,12 @@ fun SettingsSheet(
                                 )
                             }
 
+                            SettingsToggleRow(
+                                label = stringResource(R.string.settings_sync_auto_toggle),
+                                checked = autoSyncEnabled,
+                                onCheckedChange = userPreferences::setAutoSyncEnabled
+                            )
+
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -742,8 +750,9 @@ fun SettingsSheet(
                                                     )
                                                 }
                                                 if (result is SyncthingSyncResult.Success) {
-                                                    userPreferences.setLastSyncMillis(
-                                                        System.currentTimeMillis()
+                                                    userPreferences.setLastSyncInfo(
+                                                        System.currentTimeMillis(),
+                                                        result.peerCount
                                                     )
                                                 }
                                                 val message = when (result) {
@@ -798,7 +807,11 @@ fun SettingsSheet(
                             }
                             Text(
                                 text = if (lastSyncLabel != null) {
-                                    stringResource(R.string.settings_last_sync_fmt, lastSyncLabel)
+                                    stringResource(
+                                        R.string.settings_last_sync_peers_fmt,
+                                        lastSyncLabel,
+                                        lastSyncPeerCount
+                                    )
                                 } else {
                                     stringResource(R.string.settings_last_sync_never)
                                 },

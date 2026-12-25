@@ -207,7 +207,9 @@
     <string name="settings_sync_folder_set">Change Syncthing folder</string>
     <string name="settings_sync_now">Sync now</string>
     <string name="settings_syncing">Syncing...</string>
+    <string name="settings_sync_auto_toggle">Auto-sync on app open</string>
     <string name="settings_last_sync_fmt">Last sync: %1$s</string>
+    <string name="settings_last_sync_peers_fmt">Last sync: %1$s • %2$d file(s)</string>
     <string name="settings_last_sync_never">No sync yet</string>
     <string name="msg_sync_folder_ready">Syncthing folder configured</string>
     <string name="msg_sync_success_fmt">Synced — %1$d file(s) merged</string>
